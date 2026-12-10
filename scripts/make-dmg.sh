@@ -4,9 +4,8 @@
 #   ./scripts/make-dmg.sh
 #
 # Signing: a "Developer ID Application" identity, from RELEASE_IDENTITY or the first
-# line of scripts/.release-identity (not committed). Without one the DMG is ad-hoc
-# signed, and people who open it have to allow Sweep once in
-# System Settings > Privacy & Security > Open Anyway.
+# line of scripts/.release-identity (not committed). Without one the DMG is signed ad
+# hoc, which is only good for testing on this Mac.
 #
 # Notarization: a notarytool keychain profile, from NOTARY_PROFILE or the first line of
 # scripts/.notary-profile (not committed). Create it once with
@@ -76,7 +75,7 @@ fi
 echo
 echo "Built $DMG ($(du -h "$DMG" | cut -f1 | tr -d ' '), sha256 $(shasum -a 256 "$DMG" | cut -c1-16)…)"
 if [[ -z "$IDENTITY" ]]; then
-  echo "Ad-hoc signed: people opening it allow Sweep once in System Settings > Privacy & Security."
+  echo "Signed ad hoc: for testing only. Other Macs block it and Sweep won't install it as an update."
 elif [[ -z "$PROFILE" ]]; then
   echo "Signed but not notarized: Gatekeeper will still block it on other Macs. Set up a notary profile (see the top of this script)."
 else
