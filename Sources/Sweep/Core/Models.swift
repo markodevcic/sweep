@@ -260,6 +260,15 @@ enum Fmt {
         return s < 60 ? "\(s) s" : String(format: "%d min %02d s", s / 60, s % 60)
     }
 
+    /// "just now", "5 minutes ago", "3 hours ago", then like `ago`.
+    static func relative(_ date: Date) -> String {
+        let s = Date().timeIntervalSince(date)
+        if s < 60 { return "just now" }
+        if s < 3600 { let m = Int(s / 60); return m == 1 ? "a minute ago" : "\(m) minutes ago" }
+        if s < 3600 * 20 { let h = Int(s / 3600); return h == 1 ? "an hour ago" : "\(h) hours ago" }
+        return ago(date)
+    }
+
     static func ago(_ date: Date?) -> String {
         guard let date else { return "—" }
         let s = Date().timeIntervalSince(date)

@@ -24,19 +24,23 @@ struct RootView: View {
                     .id(state.screen)
                 }
                 .animation(.easeOut(duration: 0.2), value: state.screen)
-                .blur(radius: state.showConfirm ? 3 : 0)
+                .blur(radius: state.showConfirm || showUpdate ? 3 : 0)
                 if state.showConfirm { ConfirmOverlay().transition(.opacity) }
             } else {
                 OnboardingView()
             }
+            if showUpdate { UpdateOverlay().transition(.opacity) }
         }
         .foregroundStyle(Theme.text)
         .focusEffectDisabled()
         .preferredColorScheme(.dark)
         .frame(minWidth: 1100, minHeight: 720)
         .animation(.easeOut(duration: 0.2), value: state.showConfirm)
+        .animation(.easeOut(duration: 0.2), value: showUpdate)
         .ignoresSafeArea()
     }
+
+    private var showUpdate: Bool { state.updater.showSheet && state.updater.release != nil }
 }
 
 struct SidebarView: View {
@@ -68,6 +72,11 @@ struct SidebarView: View {
                 }
             }
             Spacer()
+            if let version = state.updater.notice {
+                UpdateNotice(version: version, compact: true) { state.updater.showSheet = true }
+                    .padding(.bottom, 10)
+                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+            }
             DiskCard()
         }
         .padding(.horizontal, 12)
@@ -76,6 +85,7 @@ struct SidebarView: View {
         .frame(maxHeight: .infinity)
         .background(Theme.sidebar)
         .overlay(alignment: .trailing) { Rectangle().fill(Color(hex: 0x1E2230)).frame(width: 1) }
+        .animation(.easeOut(duration: 0.3), value: state.updater.notice)
     }
 
     private func isActive(_ s: Screen) -> Bool {

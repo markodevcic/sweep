@@ -30,6 +30,7 @@ struct SettingsView: View {
                         behaviour.rise(0.05)
                         customRules.rise(0.08)
                         AskClaudeTeaser().rise(0.1)
+                        UpdatesCard().rise(0.12)
                     }
                     .frame(maxWidth: .infinity)
                 }

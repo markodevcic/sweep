@@ -81,6 +81,7 @@ final class AppState {
     }
     var deleteMode: DeleteMode = Prefs.deleteMode
     var menuBarIcon: Bool = Prefs.menuBarIcon
+    let updater = Updater()
 
     private var timer: Timer?
     private var lowDiskNotified = false
@@ -95,6 +96,7 @@ final class AppState {
         if Demo.menuBar {
             Task { @MainActor in Demo.showMenuBarPreview(self) }
         }
+        updater.start()
     }
 
     // MARK: Disk
@@ -130,6 +132,7 @@ final class AppState {
 
     private func tick() {
         refreshDisk()
+        Task { await updater.checkIfDue() }
         let threshold = Int64(Prefs.lowDiskGB) * 1_000_000_000
         if disk.free < threshold {
             if !lowDiskNotified {

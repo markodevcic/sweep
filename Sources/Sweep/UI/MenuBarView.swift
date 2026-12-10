@@ -9,6 +9,9 @@ struct MenuBarView: View {
         VStack(alignment: .leading, spacing: 14) {
             header
             diskCard(d)
+            if let version = state.updater.notice {
+                UpdateNotice(version: version) { state.updater.showSheet = true; open() }
+            }
             facts
             Spacer(minLength: 0)
             actions

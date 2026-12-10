@@ -81,6 +81,28 @@ enum Prefs {
         set { d.set(newValue, forKey: "quitAppsWithoutAsking") }
     }
 
+    static var updateAutoCheck: Bool {
+        get { d.object(forKey: "updateAutoCheck") as? Bool ?? true }
+        set { d.set(newValue, forKey: "updateAutoCheck") }
+    }
+
+    static var updateLastChecked: Date? {
+        get { d.object(forKey: "updateLastChecked") as? Date }
+        set { d.set(newValue, forKey: "updateLastChecked") }
+    }
+
+    /// A version the user chose to skip: no sidebar or menu bar notice for it.
+    static var updateSkipped: String? {
+        get { d.string(forKey: "updateSkipped") }
+        set { d.set(newValue, forKey: "updateSkipped") }
+    }
+
+    /// The last version an automatic check announced, so the update window opens once per version.
+    static var updateAnnounced: String? {
+        get { d.string(forKey: "updateAnnounced") }
+        set { d.set(newValue, forKey: "updateAnnounced") }
+    }
+
     static var lastScan: Date? {
         get { d.object(forKey: "lastScan") as? Date }
         set { d.set(newValue, forKey: "lastScan") }

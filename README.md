@@ -23,6 +23,16 @@ approve.
 
 Requires macOS 14 Sonoma or later, on Apple silicon or Intel.
 
+### Updates
+
+Sweep checks this repository's latest GitHub release at launch and then once a day. When
+there is a newer version it shows what's new and installs it with one click: it downloads
+the DMG, checks that the app inside is signed with the same Developer ID (team
+`WQ8M498RFW`) and is newer than the running one, replaces itself and restarts. Anything
+that fails the check is not installed. Turn automatic checks off, or check by hand, in
+Settings or with **Sweep › Check for Updates…**. The only thing sent is an anonymous
+request to the GitHub API.
+
 ## What it looks at
 
 | Category | Examples |
@@ -69,6 +79,7 @@ or put the identity on the first line of `scripts/.sign-identity` (ignored by gi
 
 ## Making a release
 
+    ./scripts/bump-version.sh 1.1.0   # sets the version, raises the build number
     ./scripts/make-dmg.sh
 
 This builds a universal app and packs it into `dist/Sweep-<version>.dmg`, with the
@@ -90,7 +101,17 @@ Without it the script makes a plain disk image.
 - Without an identity the DMG is ad-hoc signed. People who open it have to allow Sweep
   once in System Settings › Privacy & Security › Open Anyway.
 
-Attach the DMG to a GitHub release tagged `v<version>`.
+Publish a GitHub release tagged `v<version>` (for example `v1.1.0`) with the DMG attached.
+The release text is what the app shows under "What's new", so write it as a markdown list.
+Installed copies pick the release up within a day. Drafts and pre-releases are ignored.
+
+To try an update before publishing it, serve a JSON in the format of GitHub's
+`releases/latest` answer and start an older build with
+`Sweep.app/Contents/MacOS/Sweep -updateFeedURL http://127.0.0.1:<port>/latest.json`.
+
+The repository, team ID and signer name the updater trusts are in `Resources/Info.plist`
+(`SweepUpdateRepository`, `SweepUpdateTeamID`, `SweepUpdateSigner`). A fork that ships its
+own builds changes them there.
 
 ## Custom rules
 

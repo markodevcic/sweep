@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Update progress and errors</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+</style>
+</helmet>
+<div style="width: 1800px; height: 580px; box-sizing: border-box; padding: 40px 20px; display: flex; gap: 40px; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; border-radius: 12px">
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Downloading from GitHub</span>
+    <dc-import name="UpdatePanel" phase="downloading" progress="{{ 64 }}" hint-size="560px,460px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Checking the signature, then installing</span>
+    <dc-import name="UpdatePanel" phase="verifying" hint-size="560px,460px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Signature check failed, nothing changed</span>
+    <dc-import name="UpdatePanel" phase="failed" hint-size="560px,460px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":580}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

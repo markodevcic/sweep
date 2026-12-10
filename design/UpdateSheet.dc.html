@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Update available</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; position: relative; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="overview" disk-free="195 GB" disk-used-pct="{{ 58 }}" update="1.1.0" hint-size="216px,780px"></dc-import>
+  <div style="flex: 1; padding: 76px 24px 24px; display: flex; flex-direction: column; gap: 16px; filter: blur(3px); opacity: .5" aria-hidden="true">
+    <div style="height: 260px; border-radius: 16px; background: #141722; border: 1px solid #232738"></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <div style="height: 120px; border-radius: 14px; background: #141722"></div>
+      <div style="height: 120px; border-radius: 14px; background: #141722"></div>
+      <div style="height: 120px; border-radius: 14px; background: #141722"></div>
+    </div>
+    <div style="height: 180px; border-radius: 14px; background: #141722"></div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(6,7,11,.62); animation: fade .3s both"></div>
+  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+    <dc-import name="UpdatePanel" hint-size="560px,460px"></dc-import>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

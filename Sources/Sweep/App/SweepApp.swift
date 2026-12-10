@@ -35,6 +35,7 @@ struct SweepApp: App {
         .defaultSize(width: 1200, height: 780)
         .commands {
             CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .appInfo) { CheckForUpdatesCommand(state: state) }
             CommandMenu("Clean") {
                 Button("Smart Scan") { state.startScan() }.keyboardShortcut("r")
                 Button("Quick Clean") { state.quickClean() }.keyboardShortcut("k", modifiers: [.command, .option])

@@ -256,10 +256,12 @@ enum Disk {
 
     /// Quits and opens Sweep again. macOS applies a new Full Disk Access grant only to a fresh process.
     @MainActor
+    /// Quits and opens the app again once this process has exited (at most 30 s later).
     static func relaunch() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
-        p.arguments = ["-c", "sleep 0.8; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        p.arguments = ["-c", "i=0; while /bin/kill -0 \"$1\" 2>/dev/null && [ $i -lt 150 ]; do /bin/sleep 0.2; i=$((i+1)); done; /usr/bin/open \"$0\"",
+                       Bundle.main.bundlePath, String(getpid())]
         try? p.run()
         NSApp.terminate(nil)
     }

@@ -28,5 +28,11 @@
 	<string>Copyright © 2026 FourSource d.o.o. Licensed under GPL-3.0.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
+	<key>SweepUpdateRepository</key>
+	<string>markodevcic/sweep</string>
+	<key>SweepUpdateSigner</key>
+	<string>FourSource d.o.o.</string>
+	<key>SweepUpdateTeamID</key>
+	<string>WQ8M498RFW</string>
 </dict>
 </plist>
