@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes shine{from{background-position:-300px 0}to{background-position:300px 0}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="settings" disk-free="195 GB" disk-used-pct="{{ 58 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Settings</h1>
+    </header>
+    <div style="flex: 1; padding: 20px 24px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-content: start">
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: rise .4s both">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Project folders</h2><span style="font-size: 11px; color: #8B90A5">Where Sweep looks for build, node_modules, Pods…</span></div>
+            <button type="button" style="height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">+ Add</button>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <div style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; background: #10121B; border: 1px solid #20243A; border-radius: 9px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; flex: 1">~/Projects</span><span style="font-size: 11px; color: #8B90A5">16 folders</span></div>
+            <div style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 12px; background: #10121B; border: 1px solid #20243A; border-radius: 9px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; flex: 1">~/actions-runner/_work</span><span style="font-size: 11px; color: #8B90A5">CI runner</span></div>
+          </div>
+        </section>
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: rise .4s .05s both">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Never touch</h2><span style="font-size: 11px; color: #8B90A5">Sweep skips these paths and never shows them</span></div>
+            <button type="button" style="height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">+ Add</button>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 5px 9px; border-radius: 7px; background: rgba(255,107,122,.08); border: 1px solid rgba(255,107,122,.25); color: #FFC4CA">~/Documents</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 5px 9px; border-radius: 7px; background: rgba(255,107,122,.08); border: 1px solid rgba(255,107,122,.25); color: #FFC4CA">~/.ssh</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 5px 9px; border-radius: 7px; background: rgba(255,107,122,.08); border: 1px solid rgba(255,107,122,.25); color: #FFC4CA">~/.password-store</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 5px 9px; border-radius: 7px; background: rgba(255,107,122,.08); border: 1px solid rgba(255,107,122,.25); color: #FFC4CA">~/.gnupg</span>
+            <span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; padding: 5px 9px; border-radius: 7px; background: rgba(255,107,122,.08); border: 1px solid rgba(255,107,122,.25); color: #FFC4CA">*.jks · *.keystore</span>
+          </div>
+        </section>
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: rise .4s .08s both">
+          <div style="display: flex; justify-content: space-between; align-items: center">
+            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Quick Clean presets</h2><span style="font-size: 11px; color: #8B90A5">Run from Overview, the menu bar or with ⌥⌘K</span></div>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">66.5 GB</span>
+          </div>
+          <div style="display: flex; flex-wrap: wrap; gap: 6px">
+            <sc-for list="{{chips}}" as="c" hint-placeholder-count="8">
+              <button type="button" onClick="{{c.flip}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
+            </sc-for>
+          </div>
+        </section>
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 12px; animation: rise .4s .1s both">
+          <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(79,227,193,.14); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z M8.5 12l2.5 2.5 4.5-5"></path></svg></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">Full Disk Access</span><span style="font-size: 11px; color: #8B90A5">On. Sweep can see Library, Containers and Xcode data.</span></div>
+          <span style="font-size: 11px; font-weight: 600; color: #7FF0D4; background: rgba(79,227,193,.13); padding: 3px 9px; border-radius: 999px">Active</span>
+        </section>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 16px">
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 6px 16px; display: flex; flex-direction: column; animation: rise .4s .05s both">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #1F2334">
+            <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Default delete mode</span><span style="font-size: 11px; color: #8B90A5">Trash can be restored</span></div>
+            <div style="display: flex; gap: 2px; padding: 3px; background: #0F111A; border: 1px solid #232738; border-radius: 9px">
+              <button type="button" onClick="{{setTrash}}" style="{{trashStyle}}">Trash</button>
+              <button type="button" onClick="{{setPerm}}" style="{{permStyle}}">Permanent</button>
+            </div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #1F2334">
+            <label for="inact" style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Project is inactive after</span><span style="font-size: 11px; color: #8B90A5">Build folders are only suggested for those</span></label>
+            <div style="display: flex; align-items: center; gap: 6px"><input id="inact" type="number" value="30" style="width: 52px; height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font: 600 12px Inter, sans-serif; text-align: right"><span style="font-size: 12px; color: #A3A8BC">days</span></div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #1F2334">
+            <label for="low" style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Warn when free space drops below</span><span style="font-size: 11px; color: #8B90A5">Notification and a red menu bar icon</span></label>
+            <div style="display: flex; align-items: center; gap: 6px"><input id="low" type="number" value="20" style="width: 52px; height: 28px; box-sizing: border-box; padding: 0 8px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font: 600 12px Inter, sans-serif; text-align: right"><span style="font-size: 12px; color: #A3A8BC">GB</span></div>
+          </div>
+          <sc-for list="{{toggles}}" as="t" hint-placeholder-count="4">
+            <div style="{{t.row}}">
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">{{t.label}}</span><span style="font-size: 11px; color: #8B90A5">{{t.sub}}</span></div>
+              <button type="button" role="switch" aria-checked="{{t.on}}" aria-label="{{t.label}}" onClick="{{t.flip}}" style="{{t.track}}"><span style="{{t.knob}}"></span></button>
+            </div>
+          </sc-for>
+        </section>
+        <section style="position: relative; border-radius: 14px; padding: 16px; display: flex; gap: 12px; align-items: flex-start; background: linear-gradient(110deg, #17142A 0%, #1C1836 40%, #17142A 60%); background-size: 600px 100%; border: 1px dashed rgba(139,124,255,.4); animation: shine 4s linear infinite">
+          <div style="width: 36px; height: 36px; border-radius: 10px; background: rgba(139,124,255,.18); color: #B4AAFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.8L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.7z M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path></svg></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; gap: 8px; align-items: center"><span style="font-size: 13px; font-weight: 600">Ask Claude about unknown folders</span><span style="font-size: 10px; font-weight: 700; color: #C9C2FF; background: rgba(139,124,255,.2); padding: 2px 7px; border-radius: 999px">v2 · SOON</span></div>
+            <span style="font-size: 11px; line-height: 1.5; color: #A3A8BC">For large folders Sweep doesn't recognize, it sends only the name and structure (no file contents) to your local <span style="font-family: 'JetBrains Mono', monospace; color: #C9C2FF">claude -p</span>, using your Max plan.</span>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+const T = [
+  ['menubar', 'Menu bar icon', 'Free space always in sight', true],
+  ['login', 'Launch at login', 'Menu bar only, no window', true],
+  ['weekly', 'Weekly background scan', 'Mondays at 9:00, notification only', false],
+  ['quit', 'Quit apps without asking', 'e.g. Spotify before clearing its cache', false]
+];
+const CH = [
+  ['tools', 'Dev tool caches · 12.4 GB', true], ['build', 'Project build folders · 26.1 GB', true], ['derived', 'Xcode DerivedData · 28 GB', true],
+  ['apps', 'App caches · 11.5 GB', false], ['docker', 'Docker build cache · 12.4 GB', false], ['sims', 'Dead simulators · 20 GB', false],
+  ['runner', 'Old runner versions · 900 MB', false], ['logs', 'Logs & Trash · 40 MB', false]
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); const on = {}; T.forEach((t) => { on[t[0]] = t[3]; }); const chips = {}; CH.forEach((c) => { chips[c[0]] = c[2]; }); this.state = { on, chips, mode: 'trash' }; }
+  renderVals() {
+    const st = this.state;
+    const seg = (on) => 'height:26px;padding:0 12px;border:0;border-radius:6px;font-size:12px;font-weight:600;' + (on ? 'background:#232838;color:#E8EAF2' : 'background:transparent;color:#8B90A5');
+    const toggles = T.map((t, i) => {
+      const on = !!st.on[t[0]];
+      return { label: t[1], sub: t[2], on,
+        flip: () => this.setState({ on: { ...st.on, [t[0]]: !on } }),
+        row: 'display:flex;align-items:center;gap:12px;padding:12px 0;' + (i < T.length - 1 ? 'border-bottom:1px solid #1F2334' : ''),
+        track: 'position:relative;width:38px;height:22px;border-radius:11px;border:0;padding:0;flex-shrink:0;transition:background .25s;' + (on ? 'background:linear-gradient(90deg,#4FE3C1,#8B7CFF)' : 'background:#2A2F42'),
+        knob: 'position:absolute;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .25s cubic-bezier(.16,1,.3,1);left:' + (on ? '19px' : '3px') };
+    });
+    const chips = CH.map((c) => {
+      const on = !!st.chips[c[0]];
+      return { label: c[1], on, flip: () => this.setState({ chips: { ...st.chips, [c[0]]: !on } }),
+        style: 'height:28px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:500;transition:all .2s;' + (on ? 'border:1px solid rgba(79,227,193,.45);background:linear-gradient(90deg,rgba(79,227,193,.14),rgba(139,124,255,.10));color:#E8EAF2' : 'border:1px solid #2A2F42;background:transparent;color:#8B90A5') };
+    });
+    return { chips, toggles, trashStyle: seg(st.mode === 'trash'), permStyle: seg(st.mode === 'perm'),
+      setTrash: () => this.setState({ mode: 'trash' }), setPerm: () => this.setState({ mode: 'perm' }) };
+  }
+}
+</script>
+</body>
+</html>

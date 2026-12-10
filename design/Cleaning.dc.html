@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Cleaning</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}60%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes suck{0%{offset-distance:0%;opacity:0}25%{opacity:1}100%{offset-distance:100%;opacity:0}}
+@keyframes burst{from{transform:scale(.6);opacity:.9}to{transform:scale(1.8);opacity:0}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="results" disk-free="{{diskFree}}" disk-used-pct="{{diskPct}}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 360px">
+    <section style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: radial-gradient(60% 55% at 50% 45%, #1A1638 0%, #0B0C12 72%)">
+      <sc-if value="{{running}}" hint-placeholder-val="{{ true }}">
+        <div style="position: relative; width: 360px; height: 360px">
+          <svg width="360" height="360" viewBox="0 0 360 360" aria-hidden="true">
+            <defs>
+              <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient>
+              <radialGradient id="hole" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#000"></stop><stop offset=".7" stop-color="#120F28"></stop><stop offset="1" stop-color="#8B7CFF" stop-opacity=".0"></stop></radialGradient>
+            </defs>
+            <circle cx="180" cy="180" r="150" fill="none" stroke="#1C2033" stroke-width="10"></circle>
+            <circle cx="180" cy="180" r="150" fill="none" stroke="url(#pg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="942.5" stroke-dashoffset="{{dashOffset}}" transform="rotate(-90 180 180)"></circle>
+            <g fill="none" stroke-width="1.5" stroke-linecap="round">
+              <path d="M180 60 A120 120 0 0 1 300 180" stroke="#4FE3C1" stroke-opacity=".5"><animateTransform attributeName="transform" type="rotate" from="0 180 180" to="360 180 180" dur="2.2s" repeatCount="indefinite"></animateTransform></path>
+              <path d="M180 90 A90 90 0 0 1 270 180" stroke="#8B7CFF" stroke-opacity=".6"><animateTransform attributeName="transform" type="rotate" from="0 180 180" to="360 180 180" dur="1.6s" repeatCount="indefinite"></animateTransform></path>
+              <path d="M180 120 A60 60 0 0 1 240 180" stroke="#4FE3C1" stroke-opacity=".7"><animateTransform attributeName="transform" type="rotate" from="0 180 180" to="360 180 180" dur="1.1s" repeatCount="indefinite"></animateTransform></path>
+            </g>
+            <circle cx="180" cy="180" r="44" fill="url(#hole)"></circle>
+          </svg>
+          <sc-for list="{{particles}}" as="p" hint-placeholder-count="14"><span style="{{p.style}}"></span></sc-for>
+          <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; font-weight: 600; color: #A3A8BC">{{pctLabel}}</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+          <span style="font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #8B90A5">Freed</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 48px; font-weight: 700; letter-spacing: -1.5px">{{freedLabel}} <span style="font-size: 20px; color: #6F7590">/ 107.7 GB</span></span>
+          <span style="font-size: 12px; color: #A3A8BC">{{currentLabel}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+        <div style="position: relative; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center">
+          <span style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #4FE3C1; animation: burst 1.6s ease-out infinite"></span>
+          <span style="position: absolute; inset: 0; border-radius: 50%; border: 2px solid #8B7CFF; animation: burst 1.6s .5s ease-out infinite"></span>
+          <div style="width: 132px; height: 132px; border-radius: 50%; background: linear-gradient(135deg, #4FE3C1, #8B7CFF); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 60px rgba(79,227,193,.45); animation: pop .6s cubic-bezier(.16,1,.3,1) both">
+            <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="#0B0C12" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; animation: rise .5s .2s both">
+          <span style="font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #4FE3C1">Done</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 44px; font-weight: 700; letter-spacing: -1.2px; white-space: nowrap">107.7 GB freed</span>
+          <span style="font-size: 13px; color: #A3A8BC">Now free: 111.1 GB, was 3.4 GB · took 48 s</span>
+        </div>
+        <div style="display: flex; gap: 10px; animation: rise .5s .35s both">
+          <a href="History.dc.html" style="height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 13px; text-decoration: none">View log</a>
+          <a href="Main.dc.html" style="height: 40px; padding: 0 20px; display: flex; align-items: center; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600; text-decoration: none">Back to overview</a>
+        </div>
+      </sc-if>
+    </section>
+    <aside style="border-left: 1px solid #1A1E2A; background: #0E1018; display: flex; flex-direction: column; min-height: 0">
+      <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; border-bottom: 1px solid #1A1E2A">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Cleanup log</h2>
+        <span style="font-size: 11px; color: #8B90A5">{{doneCount}} / 14</span>
+      </div>
+      <div style="flex: 1; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+        <sc-for list="{{log}}" as="l" hint-placeholder-count="14">
+          <div style="{{l.row}}">
+            <span style="{{l.icon}}">
+              <sc-if value="{{l.ok}}" hint-placeholder-val="{{ true }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+              <sc-if value="{{l.active}}" hint-placeholder-val="{{ false }}"><span style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #4FE3C1; border-right-color: transparent; animation: spin .7s linear infinite"></span></sc-if>
+            </span>
+            <span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{l.name}}</span>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600">{{l.size}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </aside>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+const ITEMS = [
+  ['Quit Spotify', 0], ['Xcode DerivedData', 28], ['iPhone 17 Pro · iOS 26.1', 13], ['iPad Pro 11 · iOS 26.1', 7],
+  ['atlas-mobile / build', 11.3], ['atlas-mobile / .dart_tool', 5.4], ['tempo / build', 3.8], ['pricely / build', 2.3],
+  ['reader / build', 0.7], ['Spotify cache', 11], ['SwiftPM · Google · CocoaPods', 1.8], ['Gradle caches', 11],
+  ['Docker build cache', 12.4], ['Clear temp files', 0]
+];
+const fmt = (g) => g.toFixed(1) + ' GB';
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { t: 0 }; }
+  componentDidMount() {
+    this.timer = setInterval(() => this.setState((s) => ({ t: s.t >= 150 ? 0 : s.t + 1 })), 110);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const t = this.state.t;
+    const prog = Math.min(1, t / 100);
+    const running = prog < 1;
+    const doneCount = Math.min(14, Math.floor(prog * 14));
+    const total = 107.7;
+    const freed = ITEMS.slice(0, doneCount).reduce((a, b) => a + b[1], 0);
+    const cur = ITEMS[Math.min(13, doneCount)];
+    const particles = Array.from({ length: 14 }, (_, i) => {
+      const a = (i / 14) * Math.PI * 2, R = 170 + (i % 3) * 8;
+      const x = 180 + Math.cos(a) * R, y = 180 + Math.sin(a) * R;
+      const cx = 180 + Math.cos(a + 1.2) * 80, cy = 180 + Math.sin(a + 1.2) * 80;
+      const r = 4 + (i % 3) * 2, c = ['#4FE3C1', '#8B7CFF', '#F5B44C', '#5AB8FF'][i % 4];
+      const path = 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' 180 180';
+      return { style: 'position:absolute;left:0;top:0;width:' + r + 'px;height:' + r + 'px;border-radius:50%;background:' + c + ';box-shadow:0 0 8px ' + c + ";offset-path:path('" + path + "');offset-rotate:0deg;animation:suck " + (1.6 + (i % 4) * 0.25) + 's ' + (i * 0.13).toFixed(2) + 's infinite cubic-bezier(.5,0,.9,.6)' };
+    });
+    const log = ITEMS.map((it, i) => {
+      const ok = i < doneCount, active = running && i === doneCount;
+      return { name: it[0], size: it[1] ? fmt(it[1]) : '', ok, active,
+        row: 'display:flex;align-items:center;gap:10px;height:34px;padding:0 8px;border-radius:7px;font-size:12px;' + (active ? 'background:#161A28;color:#E8EAF2;font-weight:600' : ok ? 'color:#C9CDDB' : 'color:#7A8099'),
+        icon: 'width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;' + (ok ? 'background:rgba(79,227,193,.15);color:#4FE3C1' : active ? '' : 'border:1px dashed #33384D') };
+    });
+    const freeNow = running ? 3.4 + freed : 111.1;
+    return {
+      running, done: !running, particles, log, doneCount: running ? doneCount : 14,
+      dashOffset: (942.5 * (1 - prog)).toFixed(1),
+      pctLabel: Math.round(prog * 100) + '%',
+      freedLabel: fmt(running ? freed : total),
+      currentLabel: running ? 'Deleting: ' + cur[0] : '',
+      diskFree: fmt(freeNow), diskPct: Math.round((460 - freeNow) / 460 * 100)
+    };
+  }
+}
+</script>
+</body>
+</html>

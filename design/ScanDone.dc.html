@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Smart Scan finished</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes draw{from{stroke-dasharray:0 629}}
+@keyframes grow{from{width:0}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+.row{color:#E8EAF2;text-decoration:none}
+.row:hover{background:#181C29;color:#E8EAF2}
+.row:hover .chev{color:#E8EAF2}
+.row:focus-visible,.cta:focus-visible{outline:2px solid #4FE3C1;outline-offset:2px}
+.cta:hover{filter:brightness(1.08);color:#0B0C12}
+.ghost:hover{background:#1A1E2A;color:#E8EAF2}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="scan" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Smart Scan</h1>
+        <span style="font-size: 12px; color: #8B90A5">Finished just now · 8 s</span>
+      </div>
+      <a href="Scanning.dc.html" class="ghost" style="height: 30px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
+        Scan again
+      </a>
+    </header>
+    <div style="flex: 1; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; padding: 20px 24px 24px">
+      <section style="position: relative; background: radial-gradient(80% 70% at 50% 40%, #171A33 0%, #10121A 75%); border: 1px solid #232738; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden">
+        <div style="position: relative; width: 240px; height: 240px">
+          <div style="position: absolute; inset: 30px; border-radius: 50%; background: radial-gradient(circle, rgba(79,227,193,.10) 0%, rgba(139,124,255,.06) 55%, transparent 75%)"></div>
+          <svg width="240" height="240" viewBox="0 0 240 240" style="position: absolute; inset: 0" aria-hidden="true">
+            <circle cx="120" cy="120" r="118" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+            <circle cx="120" cy="120" r="82" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+            <circle cx="120" cy="120" r="100" fill="none" stroke="#1A1E2C" stroke-width="16"></circle>
+          </svg>
+          <sc-for list="{{segs}}" as="s" hint-placeholder-count="10">
+            <svg width="240" height="240" viewBox="0 0 240 240" style="position: absolute; inset: 0; transform: rotate(-90deg)" aria-hidden="true"><circle cx="120" cy="120" r="100" fill="none" stroke-width="16" style="{{s.style}}"></circle></svg>
+          </sc-for>
+          <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+            <span style="width: 28px; height: 28px; border-radius: 50%; background: rgba(79,227,193,.14); color: #4FE3C1; display: flex; align-items: center; justify-content: center; animation: pop .5s .7s both">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Scan finished"><path d="M5 12l5 5L20 7"></path></svg>
+            </span>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -1px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent">63.8 GB</span>
+            <span style="font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; color: #8B90A5">Found to clean</span>
+          </div>
+        </div>
+        <span style="font-size: 12.5px; color: #8B90A5">Finished in 8 s · 214 items in 12 categories</span>
+        <div style="width: 320px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; gap: 2px; height: 6px">
+            <sc-for list="{{risks}}" as="r" hint-placeholder-count="3">
+              <span style="{{r.bar}}"></span>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+            <sc-for list="{{risks}}" as="r" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 3px">
+                <span style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #8B90A5"><span style="{{r.dot}}"></span>{{r.label}}</span>
+                <span style="font-family: 'Space Grotesk', sans-serif; font-size: 16px; font-weight: 600; color: #E8EAF2">{{r.size}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <a href="Results.dc.html" class="cta" style="height: 44px; padding: 0 22px; margin-top: 4px; display: flex; align-items: center; gap: 8px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 14px; font-weight: 600; text-decoration: none; box-shadow: 0 10px 30px rgba(79,227,193,.18)">
+          Review results
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>
+        </a>
+      </section>
+      <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 0">
+        <div style="display: flex; justify-content: space-between; padding: 2px 4px 10px; font-size: 11px; color: #8B90A5; text-transform: uppercase; letter-spacing: 1px"><span>Category</span><span style="padding-right: 22px">Found</span></div>
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="14">
+          <sc-if value="{{c.found}}" hint-placeholder-val="{{ true }}">
+            <a href="Results.dc.html" class="row" style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 120px 64px 12px; align-items: center; gap: 10px; height: 38px; padding: 0 4px; border-radius: 8px; animation: rise .5s both; animation-delay: {{c.delay}}">
+              <span style="width: 22px; height: 22px; border-radius: 6px; background: rgba(79,227,193,.14); color: #4FE3C1; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span>
+              <span style="font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+              <span style="height: 4px; border-radius: 2px; background: #1E2231; overflow: hidden"><span style="{{c.bar}}"></span></span>
+              <span style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px">{{c.size}}</span>
+              <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="color: #5A6078" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+            </a>
+          </sc-if>
+          <sc-if value="{{c.empty}}" hint-placeholder-val="{{ false }}">
+            <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 120px 64px 12px; align-items: center; gap: 10px; height: 38px; padding: 0 4px; animation: rise .5s both; animation-delay: {{c.delay}}">
+              <span style="width: 22px; height: 22px; border-radius: 6px; background: #1A1E2A; display: flex; align-items: center; justify-content: center"><span style="width: 8px; height: 2px; border-radius: 1px; background: #4A5068"></span></span>
+              <span style="font-size: 13px; color: #7A8099; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+              <span style="font-size: 11.5px; color: #6B7089">Nothing found</span>
+              <span style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px; color: #4A5068">—</span>
+              <span></span>
+            </div>
+          </sc-if>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [
+      ['Xcode', '#5AB8FF', 0.038, '38 MB'],
+      ['Simulators & devices', '#8B7CFF', 17.9, '17.9 GB'],
+      ['Project build folders', '#4FE3C1', 1.1, '1.1 GB'],
+      ['Git worktrees', '#4FE3C1', 0.236, '236 MB'],
+      ['App caches', '#F5B44C', 1.5, '1.5 GB'],
+      ['Dev tool caches', '#5AB8FF', 3.6, '3.6 GB'],
+      ['SDKs & toolchains', '#7DCBFF', 4.1, '4.1 GB'],
+      ['Containers', '#5AB8FF', 0, ''],
+      ['IDEs & editors', '#8B7CFF', 3.5, '3.5 GB'],
+      ['AI tools & models', '#FF6B7A', 12.8, '12.8 GB'],
+      ['CI runners', '#A3A8BC', 8.9, '8.9 GB'],
+      ['Installers', '#A3A8BC', 0, ''],
+      ['Trash & logs', '#A3A8BC', 0.0403, '40.3 MB'],
+      ['Large & unknown', '#A3A8BC', 10.2, '10.2 GB']
+    ];
+    const max = Math.max(...list.map(l => l[2]));
+    const total = list.reduce((a, l) => a + l[2], 0);
+    const cats = list.map((l, i) => ({
+      name: l[0], size: l[3], found: l[2] > 0, empty: l[2] === 0, delay: (i * 0.035) + 's',
+      bar: 'display:block;height:100%;border-radius:2px;background:' + l[1] + ';width:' + Math.max(3, l[2] / max * 100).toFixed(1) + '%;animation:grow .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:' + (0.2 + i * 0.035).toFixed(3) + 's'
+    }));
+    const C = 2 * Math.PI * 100, gap = 3;
+    let start = 0;
+    const segs = [];
+    list.filter(l => l[2] > 0).sort((a, b) => b[2] - a[2]).forEach((l, i) => {
+      const arc = l[2] / total * C;
+      const len = arc - gap;
+      if (len > 0.8) {
+        segs.push({ style: 'stroke:' + l[1] + ';stroke-dasharray:' + len.toFixed(2) + ' ' + C.toFixed(2) + ';stroke-dashoffset:' + (-start).toFixed(2) + ';animation:draw .9s cubic-bezier(.2,.8,.2,1) both;animation-delay:' + (i * 0.06).toFixed(2) + 's' });
+      }
+      start += arc;
+    });
+    const r = [['Safe', '#4FE3C1', 22.4], ['Review', '#F5B44C', 30.6], ['Caution', '#FF6B7A', 10.8]];
+    const risks = r.map(x => ({
+      label: x[0], size: x[2].toFixed(1) + ' GB',
+      dot: 'width:8px;height:8px;border-radius:50%;background:' + x[1],
+      bar: 'display:block;height:6px;border-radius:3px;background:' + x[1] + ';flex:' + x[2] + ' 1 0'
+    }));
+    return { cats, segs, risks };
+  }
+}
+</script>
+</body>
+</html>

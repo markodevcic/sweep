@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(79,227,193,.4)}50%{box-shadow:0 0 0 8px rgba(79,227,193,0)}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="results" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Scan results</h1>
+        <span style="font-size: 12px; color: #8B90A5">{{totalFound}} found · 1 min 04 s</span>
+      </div>
+      <div style="display: flex; gap: 2px; padding: 3px; background: #141722; border: 1px solid #232738; border-radius: 9px">
+        <sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+          <button type="button" onClick="{{f.pick}}" style="{{f.style}}">{{f.label}}</button>
+        </sc-for>
+      </div>
+    </header>
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 236px minmax(0, 1fr)">
+      <nav style="border-right: 1px solid #1A1E2A; padding: 12px 10px; display: flex; flex-direction: column; gap: 2px" aria-label="Categories">
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="9">
+          <button type="button" onClick="{{c.pick}}" style="{{c.style}}">
+            <span style="{{c.dot}}"></span>
+            <span style="flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 12px">{{c.total}}</span>
+          </button>
+        </sc-for>
+      </nav>
+      <section style="min-width: 0; padding: 14px 20px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <h2 style="margin: 0; font-size: 15px; font-weight: 600">{{catName}}</h2>
+            <span style="font-size: 12px; color: #8B90A5">{{catHint}}</span>
+          </div>
+          <button type="button" onClick="{{selectSafe}}" style="height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">Select all safe</button>
+        </div>
+        <div style="display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 84px 72px; gap: 12px; padding: 0 12px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: #8B90A5">
+          <span></span><span>Item</span><span>Last used</span><span>Risk</span><span style="text-align: right">Size</span>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+          <div style="{{r.rowStyle}}">
+            <button type="button" onClick="{{r.toggle}}" aria-pressed="{{r.on}}" aria-label="Select {{r.name}}" style="{{r.boxStyle}}">
+              <sc-if value="{{r.on}}" hint-placeholder-val="{{ true }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#0B0C12" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+            </button>
+            <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <div style="display: flex; gap: 8px; align-items: center; min-width: 0">
+                <span style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span>
+                <sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><span style="flex-shrink: 0; font-size: 10px; font-weight: 600; color: #FFD38A; background: rgba(245,180,76,.12); border: 1px solid rgba(245,180,76,.3); padding: 1px 6px; border-radius: 5px">{{r.warn}}</span></sc-if>
+              </div>
+              <span style="font-size: 11px; color: #8B90A5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.note}}</span>
+              <span style="font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #6F7590; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.path}}</span>
+            </div>
+            <span style="font-size: 12px; color: #A3A8BC">{{r.last}}</span>
+            <span style="{{r.pill}}">{{r.risk}}</span>
+            <span style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">{{r.size}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+    <footer style="height: 64px; flex-shrink: 0; border-top: 1px solid #1A1E2A; background: linear-gradient(180deg, #0E1018, #11131C); display: flex; align-items: center; gap: 16px; padding: 0 24px">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 11px; color: #8B90A5">Selected · {{selCount}} items</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -.5px">{{selTotal}}</span>
+      </div>
+      <div style="flex: 1"></div>
+      <div style="display: flex; gap: 2px; padding: 3px; background: #141722; border: 1px solid #232738; border-radius: 9px">
+        <button type="button" onClick="{{modeTrash}}" style="{{trashStyle}}">Move to Trash</button>
+        <button type="button" onClick="{{modePerm}}" style="{{permStyle}}">Delete permanently</button>
+      </div>
+      <a href="Confirm.dc.html" style="height: 40px; padding: 0 20px; display: flex; align-items: center; gap: 8px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-weight: 600; font-size: 13px; text-decoration: none; animation: pulse 2.6s infinite">Clean {{selTotal}}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg>
+      </a>
+    </footer>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+const CATS = [
+  { id: 'xcode', name: 'Xcode', color: '#5AB8FF', hint: 'Build cache and device symbols. Everything is rebuilt.', items: [
+    ['DerivedData', 28, 's', '2 days ago', 'Your next Xcode build will be slower', '~/Library/Developer/Xcode/DerivedData'],
+    ['iOS DeviceSupport · iPhone 16 Pro', 6.6, 'c', '3 wk ago', 'Re-downloaded when you plug in your iPhone (a few min)', '~/Library/Developer/Xcode/iOS DeviceSupport'] ] },
+  { id: 'sims', name: 'Simulators', color: '#8B7CFF', hint: 'Simulators without a runtime cannot start. The rest can be erased.', items: [
+    ['iPhone 17 Pro · iOS 26.1', 13, 's', '2 days ago', 'Runtime iOS 26.1 no longer exists', '~/Library/Developer/CoreSimulator/Devices/E435E178…'],
+    ['iPad Pro 11 (M5) · iOS 26.1', 7, 's', '2 days ago', 'Runtime iOS 26.1 no longer exists', '~/Library/Developer/CoreSimulator/Devices/4F629B7A…'],
+    ['CoreDevice DeviceFS', 41, 'c', 'yesterday', 'Mirror of simulator and iPhone files, Xcode recreates it', '~/Library/Developer/CoreDevice/DeviceFS'],
+    ['iPhone 18 Pro Max · erase', 5.1, 'c', '2 days ago', 'Simulator stays, installed apps are lost', '~/Library/Developer/CoreSimulator/Devices/C4BFE1F3…'],
+    ['iPhone 17 · iOS 27.2', 4.7, 'c', 'running', 'Skipped while it is running', '~/Library/Developer/CoreSimulator/Devices/92ADBF0F…', 'Running'] ] },
+  { id: 'proj', name: 'Projects', color: '#4FE3C1', hint: 'build and .dart_tool in Flutter projects. Restored by flutter pub get and a build.', items: [
+    ['atlas-mobile / build', 11.3, 's', 'yesterday', 'Flutter build output', '~/Projects/atlas/atlas-mobile/build'],
+    ['atlas-mobile / .dart_tool', 5.4, 's', 'yesterday', 'Dart tool cache', '~/Projects/atlas/atlas-mobile/.dart_tool'],
+    ['tempo / build', 3.8, 's', '5 days ago', 'Flutter build output', '~/Projects/tempo/build'],
+    ['pricely / build', 2.3, 's', '2 wk ago', 'Flutter build output', '~/Projects/pricely/build'],
+    ['reader / build', 0.7, 's', '1 mo ago', 'Flutter build output', '~/Projects/reader/build'] ] },
+  { id: 'wt', name: 'Git worktrees', color: '#4FE3C1', hint: 'Checked: every branch is merged into develop, no uncommitted changes.', items: [
+    ['6 worktrees claude/r* · atlas-mobile', 14, 'c', '3 days ago', 'git worktree remove + delete the merged branch', '~/Projects/atlas/atlas-mobile/.claude/worktrees'] ] },
+  { id: 'cache', name: 'App caches', color: '#F5B44C', hint: 'Temporary app data.', items: [
+    ['Spotify', 11, 's', 'today', 'Offline songs are downloaded again', '~/Library/Caches/com.spotify.client', 'Spotify running · quit'],
+    ['SwiftPM', 0.86, 's', 'yesterday', 'Packages are downloaded again', '~/Library/Caches/org.swift.swiftpm'],
+    ['Google', 0.53, 's', 'today', 'Chrome and Google tools', '~/Library/Caches/Google'],
+    ['CocoaPods', 0.38, 's', '1 wk ago', 'pod install downloads them again', '~/Library/Caches/CocoaPods'] ] },
+  { id: 'dev', name: 'SDKs & build tools', color: '#5AB8FF', hint: 'Checked against every project .fvmrc and your PATH.', items: [
+    ['Gradle caches', 11, 's', '6 days ago', 'Re-downloaded on the next Android build', '~/.gradle/caches'],
+    ['FVM 3.38.5 · 3.41.9 · 3.47.9', 6.9, 'c', '2 mo ago', 'No project uses them', '~/fvm/versions'],
+    ['~/Development/flutter', 3.4, 'c', '1 yr ago', 'Not on PATH, flutter runs through FVM', '~/Development/flutter'],
+    ['Android NDK 27', 2.6, 'c', '4 mo ago', 'NDK 28 stays', '~/Library/Android/sdk/ndk/27.0.12077973'] ] },
+  { id: 'docker', name: 'Docker', color: '#5AB8FF', hint: 'docker system prune -a · volumes are kept.', items: [
+    ['Build cache', 12.4, 's', '2 mo ago', '94 objects, none in use', 'docker builder'],
+    ['Unused images and containers', 1.6, 'c', '2 mo ago', 'tempo-web, shop-web-v2, ubuntu…', 'docker images'] ] },
+  { id: 'ai', name: 'AI tools', color: '#FF6B7A', hint: 'Chat history cannot be restored.', items: [
+    ['Claude VM bundle', 11, 'c', '1 mo ago', 'For Cowork, re-downloaded when needed', '~/Library/Application Support/Claude/vm_bundles'],
+    ['Codex sessions', 10.3, 'd', '2 days ago', 'Old chats can no longer be opened', '~/.codex/sessions'] ] },
+  { id: 'inst', name: 'Installers', color: '#A3A8BC', hint: '.iso, .dmg and .pkg files.', items: [
+    ['Windows 11 ARM ISO', 6.1, 'c', '7 mo ago', 'Parallels install already finished', '~/Library/Parallels/Downloads/26200…A64FRE_en-us.iso'] ] }
+];
+const fmt = (g) => (g >= 10 ? g.toFixed(1) : g.toFixed(g < 1 ? 2 : 1)).replace(/\.0$/, '') + ' GB';
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const sel = {};
+    CATS.forEach((c) => c.items.forEach((it, i) => { if (it[2] === 's') sel[c.id + i] = true; }));
+    this.state = { cat: 'sims', sel, risk: 'all', mode: 'trash' };
+  }
+  renderVals() {
+    const st = this.state;
+    const all = [];
+    CATS.forEach((c) => c.items.forEach((it, i) => all.push({ key: c.id + i, size: it[1], risk: it[2] })));
+    const chosen = all.filter((x) => st.sel[x.key]);
+    const totalFound = fmt(all.reduce((a, b) => a + b.size, 0));
+    const riskMeta = { s: ['Safe', '#7FF0D4', 'rgba(79,227,193,.13)'], c: ['Review', '#FFD38A', 'rgba(245,180,76,.13)'], d: ['Caution', '#FFB4BC', 'rgba(255,107,122,.14)'] };
+    const cats = CATS.map((c) => {
+      const on = c.id === st.cat;
+      const tot = c.items.reduce((a, b) => a + b[1], 0);
+      return { name: c.name, total: fmt(tot), pick: () => this.setState({ cat: c.id }),
+        dot: 'width:8px;height:8px;border-radius:2px;flex-shrink:0;background:' + c.color,
+        style: 'display:flex;align-items:center;gap:10px;height:34px;padding:0 10px;border-radius:8px;border:0;font-size:13px;color:#E8EAF2;' + (on ? 'background:#1A1E2D;box-shadow:inset 0 0 0 1px #2C3248;font-weight:600' : 'background:transparent;font-weight:500') };
+    });
+    const cur = CATS.find((c) => c.id === st.cat);
+    const rows = cur.items.map((it, i) => ({ it, i })).filter(({ it }) => st.risk === 'all' || it[2] === st.risk).map(({ it, i }, n) => {
+      const key = cur.id + i, on = !!st.sel[key], m = riskMeta[it[2]];
+      return { name: it[0], size: fmt(it[1]), last: it[3], note: it[4], path: it[5], warn: it[6] || '', on, risk: m[0],
+        toggle: () => this.setState({ sel: { ...st.sel, [key]: !on } }),
+        pill: 'justify-self:start;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;color:' + m[1] + ';background:' + m[2],
+        boxStyle: 'width:18px;height:18px;border-radius:5px;display:flex;align-items:center;justify-content:center;padding:0;' + (on ? 'border:0;background:linear-gradient(135deg,#4FE3C1,#8B7CFF)' : 'border:1.5px solid #3A3F55;background:transparent'),
+        rowStyle: 'display:grid;grid-template-columns:28px minmax(0,1fr) 96px 84px 72px;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;animation:rise .35s ' + (n * 0.05) + 's both;' + (on ? 'background:linear-gradient(90deg,rgba(79,227,193,.07),rgba(139,124,255,.04));border:1px solid rgba(79,227,193,.22)' : 'background:#141722;border:1px solid #20243A') };
+    });
+    const seg = (on) => 'height:26px;padding:0 12px;border:0;border-radius:6px;font-size:12px;font-weight:600;' + (on ? 'background:#232838;color:#E8EAF2' : 'background:transparent;color:#8B90A5');
+    const filters = [['all', 'All'], ['s', 'Safe'], ['c', 'Review'], ['d', 'Caution']].map((f) => ({ label: f[1], style: seg(st.risk === f[0]), pick: () => this.setState({ risk: f[0] }) }));
+    return {
+      totalFound, cats, rows, filters, catName: cur.name, catHint: cur.hint,
+      selCount: chosen.length, selTotal: fmt(chosen.reduce((a, b) => a + b.size, 0)),
+      selectSafe: () => { const sel = { ...st.sel }; cur.items.forEach((it, i) => { if (it[2] === 's') sel[cur.id + i] = true; }); this.setState({ sel }); },
+      trashStyle: seg(st.mode === 'trash'), permStyle: seg(st.mode === 'perm'),
+      modeTrash: () => this.setState({ mode: 'trash' }), modePerm: () => this.setState({ mode: 'perm' })
+    };
+  }
+}
+</script>
+</body>
+</html>

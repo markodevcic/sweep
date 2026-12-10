@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Smart Scan ready</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(79,227,193,.35),0 10px 30px rgba(79,227,193,.18)}50%{box-shadow:0 0 0 8px rgba(79,227,193,0),0 10px 30px rgba(139,124,255,.28)}}
+.start:hover{filter:brightness(1.08)}
+.start:focus-visible{outline:2px solid #E8EAF2;outline-offset:3px}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="scan" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Smart Scan</h1>
+        <span style="font-size: 12px; color: #8B90A5">14 categories · in parallel</span>
+      </div>
+    </header>
+    <div style="flex: 1; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; padding: 20px 24px 24px">
+      <section style="position: relative; background: radial-gradient(80% 70% at 50% 40%, #171A33 0%, #10121A 75%); border: 1px solid #232738; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; overflow: hidden">
+        <div style="position: relative; width: 280px; height: 280px">
+          <svg width="280" height="280" viewBox="0 0 300 300" aria-hidden="true">
+            <defs>
+              <linearGradient id="coreG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient>
+            </defs>
+            <circle cx="150" cy="150" r="140" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+            <circle cx="150" cy="150" r="105" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+            <circle cx="150" cy="150" r="70" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+            <path d="M150 10 V290 M10 150 H290" stroke="#1A1E2F" stroke-width="1"></path>
+            <g opacity=".35">
+              <circle cx="205" cy="92" r="4" fill="#8B7CFF"></circle>
+              <circle cx="96" cy="210" r="6" fill="#F5B44C"></circle>
+              <circle cx="230" cy="200" r="3" fill="#4FE3C1"></circle>
+              <circle cx="80" cy="96" r="5" fill="#5AB8FF"></circle>
+              <circle cx="170" cy="245" r="3.5" fill="#FF6B7A"></circle>
+            </g>
+            <circle cx="150" cy="150" r="42" fill="none" stroke="#4FE3C1" stroke-width="1.5">
+              <animate attributeName="r" values="42;140" dur="3.2s" repeatCount="indefinite"></animate>
+              <animate attributeName="opacity" values=".55;0" dur="3.2s" repeatCount="indefinite"></animate>
+            </circle>
+            <circle cx="150" cy="150" r="42" fill="none" stroke="#8B7CFF" stroke-width="1.5">
+              <animate attributeName="r" values="42;140" dur="3.2s" begin="1.6s" repeatCount="indefinite"></animate>
+              <animate attributeName="opacity" values=".45;0" dur="3.2s" begin="1.6s" repeatCount="indefinite"></animate>
+            </circle>
+            <circle cx="150" cy="150" r="42" fill="url(#coreG)"></circle>
+            <circle cx="146" cy="146" r="13" fill="none" stroke="#0B0C12" stroke-width="4"></circle>
+            <path d="M155.5 155.5 L166 166" stroke="#0B0C12" stroke-width="4.5" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+          <span style="font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #8B90A5">Smart Scan</span>
+          <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px">Find what's safe to clean</h2>
+          <p style="margin: 0; max-width: 320px; font-size: 13px; line-height: 19px; color: #8B90A5">Checks 14 categories in parallel, usually in under a minute. Nothing is deleted until you review it.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+          <a href="Scanning.dc.html" class="start" style="height: 44px; padding: 0 22px; display: flex; align-items: center; gap: 8px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 14px; font-weight: 600; text-decoration: none; animation: breathe 2.6s ease-in-out infinite">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+            Start Smart Scan
+          </a>
+          <span style="font-size: 12px; color: #8B90A5; display: flex; align-items: center; gap: 6px"><kbd style="font-family: Inter, sans-serif; font-size: 11px; color: #C9CDDC; padding: 1px 6px; border: 1px solid #2A2F42; border-radius: 5px; background: #141722">⌘R</kbd>to start · Last scan 2 days ago</span>
+        </div>
+      </section>
+      <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; min-height: 0">
+        <div style="display: flex; justify-content: space-between; padding: 2px 4px 10px; font-size: 11px; color: #8B90A5; text-transform: uppercase; letter-spacing: 1px"><span>What Sweep checks</span><span>14 categories</span></div>
+        <sc-for list="{{cats}}" as="c" hint-placeholder-count="14">
+          <div style="display: grid; grid-template-columns: 22px 170px minmax(0, 1fr); align-items: center; gap: 10px; height: 40px; padding: 0 4px; border-radius: 8px; animation: rise .5s both; animation-delay: {{c.delay}}">
+            <span style="width: 22px; height: 22px; display: flex; align-items: center; justify-content: center"><span style="{{c.dot}}"></span></span>
+            <span style="font-size: 13px; color: #E8EAF2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.name}}</span>
+            <span style="font-size: 12px; color: #8B90A5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.scope}}</span>
+          </div>
+        </sc-for>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [
+      ['Xcode', '#5AB8FF', 'DerivedData, archives, device support'],
+      ['Simulators & devices', '#8B7CFF', 'Unavailable and unused simulators'],
+      ['Project build folders', '#4FE3C1', 'build, node_modules, .dart_tool, target'],
+      ['Git worktrees', '#4FE3C1', 'Merged or abandoned worktrees'],
+      ['App caches', '#F5B44C', 'Data apps recreate on their own'],
+      ['Dev tool caches', '#5AB8FF', 'npm, pip, Gradle, CocoaPods, Cargo'],
+      ['SDKs & toolchains', '#7DCBFF', 'Old Flutter, Node, Python, NDK versions'],
+      ['Containers', '#5AB8FF', 'Docker images, build cache, disk image'],
+      ['IDEs & editors', '#8B7CFF', 'Caches, logs, old extensions'],
+      ['AI tools & models', '#FF6B7A', 'Local models and chat history'],
+      ['CI runners', '#A3A8BC', 'Self-hosted runner leftovers'],
+      ['Installers', '#A3A8BC', '.dmg, .iso and .pkg files'],
+      ['Trash & logs', '#A3A8BC', 'Trash contents and app logs'],
+      ['Large & unknown', '#A3A8BC', 'Big folders no rule recognises']
+    ];
+    const cats = list.map((l, i) => ({
+      name: l[0], scope: l[2], delay: (i * 0.035) + 's',
+      dot: 'width:8px;height:8px;border-radius:2.5px;background:' + l[1]
+    }));
+    return { cats };
+  }
+}
+</script>
+</body>
+</html>

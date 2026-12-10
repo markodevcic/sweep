@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — History</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.t{border-collapse:separate;border-spacing:0;overflow:clip;width:100%;font-size:12px}
+.t th,.t td{border-bottom:1px solid #1F2334;padding:9px 12px;text-align:left}
+.t thead th{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#8B90A5;font-weight:600}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="history" disk-free="195 GB" disk-used-pct="{{ 58 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">History</h1>
+        <span style="font-size: 12px; color: #8B90A5">Every cleanup and a log of each item</span>
+      </div>
+      <button type="button" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font: 500 12px Inter, sans-serif">Export log</button>
+    </header>
+    <div style="flex: 1; padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+        <div style="background: linear-gradient(135deg, rgba(79,227,193,.12), rgba(139,124,255,.08)); border: 1px solid rgba(79,227,193,.3); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; animation: rise .5s both">
+          <span style="font-size: 11px; color: #A3A8BC">Total freed</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700; letter-spacing: -.5px">191.6 GB</span>
+        </div>
+        <div style="background: #141722; border: 1px solid #232738; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; animation: rise .5s .05s both">
+          <span style="font-size: 11px; color: #A3A8BC">Cleanups</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700">2</span>
+        </div>
+        <div style="background: #141722; border: 1px solid #232738; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; animation: rise .5s .1s both">
+          <span style="font-size: 11px; color: #A3A8BC">Free now</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 700">195 GB <span style="font-size: 13px; color: #7FF0D4; font-weight: 600">+191.6</span></span>
+        </div>
+        <div style="background: #141722; border: 1px solid #232738; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; animation: rise .5s .15s both">
+          <span style="font-size: 11px; color: #A3A8BC">Largest item</span>
+          <span style="font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 700; padding-top: 6px">DeviceFS · 40 GB</span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px">
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; align-items: baseline">
+            <h2 style="margin: 0; font-size: 13px; font-weight: 600">Free space</h2>
+            <span style="font-size: 11px; color: #8B90A5">Dec 10, 2026</span>
+          </div>
+          <svg width="100%" height="220" viewBox="0 0 520 220" preserveAspectRatio="none" role="img" aria-label="Free space: 3.4 GB before, 87 GB after the first cleanup, 195 GB after the second">
+            <defs>
+              <linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4FE3C1" stop-opacity=".35"></stop><stop offset="1" stop-color="#4FE3C1" stop-opacity="0"></stop></linearGradient>
+              <linearGradient id="line" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FF6B7A"></stop><stop offset=".4" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient>
+            </defs>
+            <g stroke="#1E2232" stroke-width="1">
+              <path d="M40 20 H510 M40 70 H510 M40 120 H510 M40 170 H510"></path>
+            </g>
+            <g font-family="Inter, sans-serif" font-size="10" fill="#8B90A5">
+              <text x="0" y="24">200</text><text x="0" y="74">150</text><text x="0" y="124">100</text><text x="6" y="174">50</text><text x="12" y="214">0</text>
+              <text x="40" y="214">Before</text><text x="232" y="214">Cleanup A</text><text x="440" y="214">Cleanup B</text>
+            </g>
+            <path d="M60 197 L160 197 L170 133 L330 133 L340 24 L505 24 L505 205 L60 205 Z" fill="url(#area)">
+              <animate attributeName="opacity" from="0" to="1" dur="1.2s" begin=".6s" fill="freeze"></animate>
+            </path>
+            <path d="M60 197 L160 197 L170 133 L330 133 L340 24 L505 24" fill="none" stroke="url(#line)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="760" stroke-dashoffset="0">
+              <animate attributeName="stroke-dashoffset" from="760" to="0" dur="1.6s" calcMode="spline" keyTimes="0;1" keySplines="0.16 1 0.3 1" fill="freeze"></animate>
+            </path>
+            <circle cx="60" cy="197" r="5" fill="#FF6B7A"></circle>
+            <circle cx="170" cy="133" r="5" fill="#4FE3C1"></circle>
+            <circle cx="340" cy="24" r="5" fill="#8B7CFF"><animate attributeName="r" values="5;8;5" dur="2s" repeatCount="indefinite"></animate></circle>
+            <g font-family="Space Grotesk, sans-serif" font-size="12" font-weight="700" fill="#E8EAF2">
+              <text x="60" y="186">3.4 GB</text><text x="178" y="124">87 GB</text><text x="350" y="42">195 GB</text>
+            </g>
+          </svg>
+        </section>
+        <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 12px 6px 6px; display: flex; flex-direction: column; gap: 4px">
+          <h2 style="margin: 0; padding: 4px 12px 6px; font-size: 13px; font-weight: 600">Largest deleted items</h2>
+          <table class="t">
+            <thead><tr><th scope="col" style="width: 70%">Item</th><th scope="col" style="width: 30%; text-align: right">Size</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" style="font-weight: 500">CoreDevice DeviceFS</th><td style="text-align: right; font-weight: 600">40 GB</td></tr>
+              <tr><th scope="row" style="font-weight: 500">Xcode DerivedData</th><td style="text-align: right; font-weight: 600">28 GB</td></tr>
+              <tr><th scope="row" style="font-weight: 500">Projects · build</th><td style="text-align: right; font-weight: 600">23.9 GB</td></tr>
+              <tr><th scope="row" style="font-weight: 500">Docker</th><td style="text-align: right; font-weight: 600">14.1 GB</td></tr>
+              <tr><th scope="row" style="font-weight: 500">Git worktrees</th><td style="text-align: right; font-weight: 600">14 GB</td></tr>
+              <tr><th scope="row" style="font-weight: 500">Spotify cache</th><td style="text-align: right; font-weight: 600">11 GB</td></tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+      <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 12px 6px 6px; display: flex; flex-direction: column; gap: 4px">
+        <h2 style="margin: 0; padding: 4px 12px 6px; font-size: 13px; font-weight: 600">Cleanups</h2>
+        <table class="t">
+          <thead><tr><th scope="col" style="width: 18%">Date</th><th scope="col" style="width: 34%">Scope</th><th scope="col" style="width: 12%">Items</th><th scope="col" style="width: 16%">Mode</th><th scope="col" style="width: 20%; text-align: right">Freed</th></tr></thead>
+          <tbody>
+            <tr><th scope="row" style="font-weight: 500">Dec 10, 2026</th><td>Picked from Review and Caution</td><td>11</td><td><span style="font-size: 11px; font-weight: 600; color: #FFD38A; background: rgba(245,180,76,.12); padding: 2px 8px; border-radius: 999px">Permanent</span></td><td style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px">108 GB</td></tr>
+            <tr><th scope="row" style="font-weight: 500">Dec 10, 2026</th><td>All safe items</td><td>14</td><td><span style="font-size: 11px; font-weight: 600; color: #FFD38A; background: rgba(245,180,76,.12); padding: 2px 8px; border-radius: 999px">Permanent</span></td><td style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px">83.6 GB</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

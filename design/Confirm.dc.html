@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Confirm cleanup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; position: relative; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="results" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <div style="flex: 1; padding: 76px 24px 24px; display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 20px; filter: blur(3px); opacity: .5" aria-hidden="true">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="height: 30px; border-radius: 8px; background: #161A26"></div><div style="height: 30px; border-radius: 8px; background: #1A1E2D"></div><div style="height: 30px; border-radius: 8px; background: #161A26"></div><div style="height: 30px; border-radius: 8px; background: #161A26"></div><div style="height: 30px; border-radius: 8px; background: #161A26"></div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="height: 64px; border-radius: 10px; background: #141722"></div><div style="height: 64px; border-radius: 10px; background: #141722"></div><div style="height: 64px; border-radius: 10px; background: #141722"></div><div style="height: 64px; border-radius: 10px; background: #141722"></div>
+    </div>
+  </div>
+  <div style="position: absolute; inset: 0; background: rgba(6,7,11,.62); animation: fade .3s both"></div>
+  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+    <section role="dialog" aria-labelledby="ct" style="width: 540px; background: #131622; border: 1px solid #2A2F45; border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(139,124,255,.08); padding: 24px; display: flex; flex-direction: column; gap: 18px; animation: pop .45s cubic-bezier(.16,1,.3,1) both">
+      <div style="display: flex; gap: 14px; align-items: center">
+        <div style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, rgba(79,227,193,.25), rgba(139,124,255,.25)); display: flex; align-items: center; justify-content: center; color: #4FE3C1; flex-shrink: 0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18 M8 6V4h8v2 M6 6l1 14h10l1-14"></path></svg>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h1 id="ct" style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 22px; font-weight: 700">Clean 107.7 GB?</h1>
+          <span style="font-size: 12px; color: #A3A8BC">14 items in 6 categories · all marked safe</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px">
+          <span style="flex: 28; background: #5AB8FF; transform-origin: left; animation: grow .8s .1s both"></span>
+          <span style="flex: 23.5; background: #4FE3C1; transform-origin: left; animation: grow .8s .2s both"></span>
+          <span style="flex: 20; background: #8B7CFF; transform-origin: left; animation: grow .8s .3s both"></span>
+          <span style="flex: 12.8; background: #F5B44C; transform-origin: left; animation: grow .8s .4s both"></span>
+          <span style="flex: 12.4; background: #3A8FD9; transform-origin: left; animation: grow .8s .5s both"></span>
+          <span style="flex: 11; background: #7DCBFF; transform-origin: left; animation: grow .8s .6s both"></span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 18px; font-size: 12px">
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #5AB8FF"></span>Xcode DerivedData<span style="margin-left: auto; font-weight: 600">28 GB</span></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #4FE3C1"></span>Projects · build<span style="margin-left: auto; font-weight: 600">23.5 GB</span></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #8B7CFF"></span>Dead simulators<span style="margin-left: auto; font-weight: 600">20 GB</span></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #F5B44C"></span>App caches<span style="margin-left: auto; font-weight: 600">12.8 GB</span></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #3A8FD9"></span>Docker build cache<span style="margin-left: auto; font-weight: 600">12.4 GB</span></span>
+          <span style="display: flex; gap: 8px; align-items: center"><span style="width: 8px; height: 8px; border-radius: 2px; background: #7DCBFF"></span>Gradle caches<span style="margin-left: auto; font-weight: 600">11 GB</span></span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: #8B90A5">Pre-flight checks</span>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: rgba(245,180,76,.08); border: 1px solid rgba(245,180,76,.28); font-size: 12px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B44C" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 9v4 M12 17h.01 M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          <span style="flex: 1">Spotify is running. Sweep will quit it before clearing its cache.</span>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: #171B28; border: 1px solid #252A3D; font-size: 12px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FE3C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+          <span style="flex: 1">Xcode and the GitHub runner are idle. Safe to delete.</span>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; background: #171B28; border: 1px solid #252A3D; font-size: 12px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FE3C1" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+          <span style="flex: 1">Goes to the Trash. Recoverable until you empty it.</span>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: flex-end">
+        <a href="Results.dc.html" style="height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 13px; font-weight: 500; text-decoration: none">Cancel</a>
+        <a href="Cleaning.dc.html" style="height: 40px; padding: 0 20px; display: flex; align-items: center; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600; text-decoration: none">Clean 107.7 GB</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

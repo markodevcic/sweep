@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(79,227,193,.45)}50%{box-shadow:0 0 0 10px rgba(79,227,193,0)}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; position: relative; background: radial-gradient(70% 60% at 30% 40%, #1B1636 0%, #0B0C12 70%); font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <div style="position: absolute; top: 14px; left: 16px; display: flex; gap: 8px" aria-hidden="true">
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+  </div>
+  <div style="position: absolute; inset: 0; display: grid; grid-template-columns: 520px minmax(0, 1fr); align-items: center; padding: 0 72px; gap: 56px">
+    <div style="display: flex; align-items: center; justify-content: center; animation: float 6s ease-in-out infinite">
+      <svg width="440" height="440" viewBox="0 0 440 440" aria-hidden="true">
+        <defs>
+          <radialGradient id="core" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#C9FFF1"></stop><stop offset=".35" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#3B2F9E" stop-opacity="0"></stop></radialGradient>
+          <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient>
+          <filter id="b" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="18"></feGaussianBlur></filter>
+        </defs>
+        <circle cx="220" cy="220" r="90" fill="#8B7CFF" opacity=".35" filter="url(#b)">
+          <animate attributeName="r" values="80;100;80" dur="5s" repeatCount="indefinite"></animate>
+        </circle>
+        <circle cx="220" cy="220" r="62" fill="url(#core)"></circle>
+        <circle cx="220" cy="220" r="120" fill="none" stroke="url(#arc)" stroke-width="2" stroke-dasharray="180 574" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="rotate" from="0 220 220" to="360 220 220" dur="6s" repeatCount="indefinite"></animateTransform>
+        </circle>
+        <circle cx="220" cy="220" r="150" fill="none" stroke="#8B7CFF" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="60 120 20 200" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="rotate" from="360 220 220" to="0 220 220" dur="11s" repeatCount="indefinite"></animateTransform>
+        </circle>
+        <circle cx="220" cy="220" r="182" fill="none" stroke="#2A2F45" stroke-width="1" stroke-dasharray="2 8"></circle>
+        <g>
+          <animateTransform attributeName="transform" type="rotate" from="0 220 220" to="360 220 220" dur="18s" repeatCount="indefinite"></animateTransform>
+          <circle cx="220" cy="38" r="4" fill="#4FE3C1"></circle>
+          <circle cx="402" cy="220" r="3" fill="#8B7CFF"></circle>
+          <circle cx="92" cy="348" r="2.5" fill="#F5B44C"></circle>
+        </g>
+        <g fill="#E8EAF2">
+          <circle cx="120" cy="120" r="1.5"><animate attributeName="opacity" values="0;1;0" dur="3s" repeatCount="indefinite"></animate></circle>
+          <circle cx="330" cy="100" r="1.2"><animate attributeName="opacity" values="0;1;0" dur="4s" begin="1s" repeatCount="indefinite"></animate></circle>
+          <circle cx="350" cy="330" r="1.5"><animate attributeName="opacity" values="0;1;0" dur="3.5s" begin=".5s" repeatCount="indefinite"></animate></circle>
+          <circle cx="90" cy="250" r="1"><animate attributeName="opacity" values="0;1;0" dur="2.6s" begin="1.4s" repeatCount="indefinite"></animate></circle>
+        </g>
+      </svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 22px; animation: rise .7s ease-out both">
+      <div style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: #4FE3C1">Welcome to Sweep</span>
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1.1; font-weight: 700; letter-spacing: -1px">Clear out everything your Mac can rebuild on its own.</h1>
+        <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #A3A8BC; max-width: 460px">Caches, builds, simulators, old SDKs and Docker. Sweep finds it all, explains what each item is, and deletes nothing without your OK.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 480px">
+        <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: rgba(79,227,193,.07); border: 1px solid rgba(79,227,193,.35); border-radius: 12px">
+          <span style="width: 26px; height: 26px; border-radius: 50%; background: #4FE3C1; color: #0B0C12; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; animation: pulse 2.4s infinite">1</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 13px; font-weight: 600">Allow Full Disk Access</span>
+            <span style="font-size: 12px; color: #A3A8BC">Without it, Sweep can't see Library, Containers or Xcode data.</span>
+          </div>
+          <span style="font-size: 11px; color: #FFD38A">Waiting</span>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #141722; border: 1px solid #232738; border-radius: 12px">
+          <span style="width: 26px; height: 26px; border-radius: 50%; background: #232738; color: #A3A8BC; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">2</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 13px; font-weight: 600">Choose your project folders</span>
+            <span style="font-size: 12px; color: #A3A8BC">Suggested: ~/Projects, ~/actions-runner</span>
+          </div>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #141722; border: 1px solid #232738; border-radius: 12px">
+          <span style="width: 26px; height: 26px; border-radius: 50%; background: #232738; color: #A3A8BC; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">3</span>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 13px; font-weight: 600">First scan</span>
+            <span style="font-size: 12px; color: #A3A8BC">Takes about a minute. Read-only, changes nothing.</span>
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; gap: 10px; align-items: center">
+        <button type="button" style="height: 40px; padding: 0 18px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font: 600 13px Inter, sans-serif; cursor: pointer">Open System Settings</button>
+        <a href="Main.dc.html" style="height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 13px; font-weight: 500; text-decoration: none">Continue without it</a>
+      </div>
+      <span style="font-size: 11px; color: #8B90A5">System Settings → Privacy &amp; Security → Full Disk Access → turn on Sweep</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

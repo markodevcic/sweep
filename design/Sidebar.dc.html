@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep sidebar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 216px; height: 780px; box-sizing: border-box; background: #10121A; border-right: 1px solid #1E2230; display: flex; flex-direction: column; padding: 14px 12px 14px; font-family: Inter, sans-serif; color: #E8EAF2">
+  <div style="display: flex; gap: 8px; padding: 2px 4px 18px" aria-hidden="true">
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span>
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span>
+    <span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span>
+  </div>
+  <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 20px">
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
+      <defs><linearGradient id="sbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+      <circle cx="13" cy="13" r="11" fill="none" stroke="url(#sbg)" stroke-width="2.5" stroke-dasharray="52 18" stroke-linecap="round">
+        <animateTransform attributeName="transform" type="rotate" from="0 13 13" to="360 13 13" dur="8s" repeatCount="indefinite"></animateTransform>
+      </circle>
+      <circle cx="13" cy="13" r="4" fill="url(#sbg)"></circle>
+    </svg>
+    <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -0.2px">Sweep</span>
+  </div>
+  <nav style="display: flex; flex-direction: column; gap: 2px">
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="5">
+      <a href="{{item.href}}" style="{{item.style}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
+        <span>{{item.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+  <div style="flex: 1"></div>
+  <div style="background: #151824; border: 1px solid #222738; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+    <div style="display: flex; justify-content: space-between; font-size: 11px; color: #8B90A5"><span>Macintosh HD</span><span>460 GB</span></div>
+    <div style="height: 6px; border-radius: 3px; background: #232838; overflow: hidden">
+      <div style="{{barStyle}}"></div>
+    </div>
+    <div style="font-size: 12px; font-weight: 500">{{diskFree}} <span style="color: #8B90A5; font-weight: 400">free</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["overview","scan","results","history","settings"],"default":"overview"},"diskFree":{"editor":"text","default":"3.4 GB"},"diskUsedPct":{"editor":"range","min":0,"max":100,"default":99},"$preview":{"width":216,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const active = this.props.active ?? 'overview';
+    const pct = this.props.diskUsedPct ?? 99;
+    const nav = [
+      { id: 'overview', label: 'Overview', href: 'Main.dc.html', d: 'M3 12a9 9 0 1 0 9-9v9z M12 3a9 9 0 0 1 9 9h-9' },
+      { id: 'scan', label: 'Smart Scan', href: 'Scanning.dc.html', d: 'M21 21l-4.3-4.3 M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z' },
+      { id: 'results', label: 'Results', href: 'Results.dc.html', d: 'M4 6h16 M4 12h16 M4 18h10' },
+      { id: 'history', label: 'History', href: 'History.dc.html', d: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2' },
+      { id: 'settings', label: 'Settings', href: 'Settings.dc.html', d: 'M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4' }
+    ];
+    const items = nav.map((n) => {
+      const on = n.id === active;
+      return { ...n, style: 'display:flex;align-items:center;gap:10px;height:32px;padding:0 10px;border-radius:8px;font-size:13px;text-decoration:none;' + (on ? 'background:linear-gradient(90deg,rgba(79,227,193,.16),rgba(139,124,255,.10));color:#E8EAF2;font-weight:600;box-shadow:inset 0 0 0 1px rgba(79,227,193,.25)' : 'color:#A3A8BC;font-weight:500') };
+    });
+    const hot = pct > 90;
+    return {
+      items,
+      diskFree: this.props.diskFree ?? '3.4 GB',
+      barStyle: 'height:100%;width:' + pct + '%;border-radius:3px;background:' + (hot ? 'linear-gradient(90deg,#F5B44C,#FF6B7A)' : 'linear-gradient(90deg,#4FE3C1,#8B7CFF)')
+    };
+  }
+}
+</script>
+</body>
+</html>

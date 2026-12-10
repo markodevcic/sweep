@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Disk overview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(79,227,193,.45),0 8px 30px rgba(79,227,193,.25)}50%{box-shadow:0 0 0 10px rgba(79,227,193,0),0 8px 40px rgba(139,124,255,.35)}}
+@keyframes bolt{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(0)}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="overview" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Disk overview</h1>
+        <span style="font-size: 12px; color: #8B90A5">Macintosh HD · APFS · 460 GB</span>
+      </div>
+      <span style="font-size: 12px; color: #8B90A5">Last scan: never</span>
+    </header>
+    <div style="flex: 1; padding: 18px 24px 22px; display: grid; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto auto; gap: 16px; align-content: start">
+      <section style="background: radial-gradient(120% 90% at 50% 0%, #1A1530 0%, #141722 60%); border: 1px solid #232738; border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: rise .6s ease-out both">
+        <div style="position: relative; width: 230px; height: 230px">
+          <svg width="230" height="230" viewBox="0 0 250 250" aria-hidden="true">
+            <defs>
+              <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B7CFF"></stop><stop offset=".55" stop-color="#F5B44C"></stop><stop offset="1" stop-color="#FF6B7A"></stop></linearGradient>
+              <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+            </defs>
+            <circle cx="125" cy="125" r="104" fill="none" stroke="#1E2231" stroke-width="16"></circle>
+            <circle cx="125" cy="125" r="104" fill="none" stroke="url(#ring)" stroke-width="16" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="6" transform="rotate(-90 125 125)" opacity=".55" filter="url(#glow)">
+              <animate attributeName="stroke-dashoffset" from="653.5" to="6" dur="1.8s" calcMode="spline" keyTimes="0;1" keySplines="0.16 1 0.3 1" fill="freeze"></animate>
+            </circle>
+            <circle cx="125" cy="125" r="104" fill="none" stroke="url(#ring)" stroke-width="16" stroke-linecap="round" stroke-dasharray="653.5" stroke-dashoffset="6" transform="rotate(-90 125 125)">
+              <animate attributeName="stroke-dashoffset" from="653.5" to="6" dur="1.8s" calcMode="spline" keyTimes="0;1" keySplines="0.16 1 0.3 1" fill="freeze"></animate>
+            </circle>
+            <circle cx="125" cy="125" r="84" fill="none" stroke="#1A1E2B" stroke-width="1" stroke-dasharray="2 6"></circle>
+            <g>
+              <animateTransform attributeName="transform" type="rotate" from="0 125 125" to="360 125 125" dur="14s" repeatCount="indefinite"></animateTransform>
+              <circle cx="125" cy="41" r="3" fill="#F5B44C"></circle>
+              <circle cx="209" cy="125" r="2" fill="#8B7CFF" opacity=".8"></circle>
+            </g>
+          </svg>
+          <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px">
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700; letter-spacing: -1px">3.4 GB</span>
+            <span style="font-size: 12px; color: #8B90A5">free of 460 GB</span>
+            <span style="margin-top: 8px; font-size: 11px; font-weight: 600; color: #FFB4BC; background: rgba(255,107,122,.14); border: 1px solid rgba(255,107,122,.35); padding: 3px 9px; border-radius: 999px">Disk full · 99%</span>
+          </div>
+        </div>
+        <a href="Scanning.dc.html" style="display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 42px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-weight: 600; font-size: 14px; text-decoration: none; animation: pulse 2.6s ease-in-out infinite">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 21l-4.3-4.3"></path><circle cx="11" cy="11" r="7"></circle></svg>
+          Run Smart Scan
+        </a>
+        <span style="font-size: 11px; color: #8B90A5">Read-only. Nothing is deleted without your OK.</span>
+      </section>
+
+      <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 11px; animation: rise .6s .1s ease-out both">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600">What's using space</h2>
+          <span style="font-size: 11px; color: #8B90A5">home folder · 423 GB</span>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+          <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr) 64px; align-items: center; gap: 12px; font-size: 12px">
+            <span style="display: flex; align-items: center; gap: 8px; min-width: 0"><span style="{{r.dot}}"></span><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.name}}</span></span>
+            <div style="height: 8px; border-radius: 4px; background: #1C2030; overflow: hidden"><div style="{{r.bar}}"></div></div>
+            <span style="text-align: right; font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 13px">{{r.size}}</span>
+          </div>
+        </sc-for>
+      </section>
+
+      <section style="grid-column: 1 / -1; background: linear-gradient(180deg, #13162A, #121520); border: 1px solid #262B44; border-radius: 14px; padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 12px; animation: rise .6s .2s ease-out both">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div style="width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, rgba(79,227,193,.25), rgba(139,124,255,.25)); color: #4FE3C1; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="animation: bolt 3s ease-in-out infinite"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 1px">
+            <h2 style="margin: 0; font-size: 14px; font-weight: 600">Quick Clean</h2>
+            <span style="font-size: 11px; color: #8B90A5">Pick presets and clean in one click, no full scan. Only safe items, always rebuilt on demand.</span>
+          </div>
+          <a href="Settings.dc.html" style="font-size: 12px; text-decoration: none">Edit presets</a>
+          <a href="Cleaning.dc.html" style="height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap">Quick Clean · {{qcTotal}}</a>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{presets}}" as="p" hint-placeholder-count="8">
+            <button type="button" onClick="{{p.toggle}}" aria-pressed="{{p.on}}" style="{{p.card}}">
+              <span style="{{p.check}}"><sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#0B0C12" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left">
+                <span style="font-size: 12px; font-weight: 600; color: #E8EAF2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span>
+                <span style="font-size: 10px; color: #8B90A5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.sub}}</span>
+              </span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 13px; color: #E8EAF2">{{p.size}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1200,"height":780}}'>
+const PRESETS = [
+  ['tools', 'Dev tool caches', 'Gradle · CocoaPods · SwiftPM · pip · npm', 12.4, true],
+  ['build', 'Project build folders', 'build · .dart_tool · node_modules · Pods', 26.1, true],
+  ['derived', 'Xcode DerivedData', 'Build cache for every Xcode project', 28, true],
+  ['apps', 'App caches', 'Spotify · Google · browsers', 11.5, false],
+  ['docker', 'Docker build cache', 'Unused layers, volumes kept', 12.4, false],
+  ['sims', 'Dead simulators', 'Simulators with a missing runtime', 20, false],
+  ['runner', 'Old runner versions', 'GitHub Actions bin and externals', 0.9, false],
+  ['logs', 'Logs & Trash', '~/Library/Logs · Trash', 0.04, false]
+];
+const fmt = (g) => (g < 1 ? Math.round(g * 1000) + ' MB' : (g >= 10 ? g.toFixed(1) : g.toFixed(1)).replace(/\.0$/, '') + ' GB');
+class Component extends DCLogic {
+  constructor(p) { super(p); const on = {}; PRESETS.forEach((x) => { on[x[0]] = x[4]; }); this.state = { on }; }
+  renderVals() {
+    const data = [
+      ['Library', 191, '191 GB', '#8B7CFF'], ['Projects', 43, '43 GB', '#4FE3C1'], ['fvm (Flutter)', 19, '19 GB', '#5AB8FF'],
+      ['.codex', 14, '14 GB', '#F5B44C'], ['.gradle', 12, '12 GB', '#5AB8FF'], ['.android', 12, '12 GB', '#5AB8FF'],
+      ['actions-runner', 9.8, '9.8 GB', '#A3A8BC'], ['Documents', 8.5, '8.5 GB', '#A3A8BC']
+    ];
+    const rows = data.map((d, i) => ({
+      name: d[0], size: d[2],
+      dot: 'width:8px;height:8px;border-radius:2px;flex-shrink:0;background:' + d[3],
+      bar: 'height:100%;width:' + Math.max(3, d[1] / 191 * 100) + '%;border-radius:4px;transform-origin:left;animation:grow 1s ' + (0.2 + i * 0.07) + 's cubic-bezier(.16,1,.3,1) both;background:linear-gradient(90deg,' + d[3] + ',' + d[3] + '88)'
+    }));
+    const st = this.state;
+    const presets = PRESETS.map((x) => {
+      const on = !!st.on[x[0]];
+      return { name: x[1], sub: x[2], size: fmt(x[3]), on,
+        toggle: () => this.setState({ on: { ...st.on, [x[0]]: !on } }),
+        card: 'display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;transition:all .2s;' + (on ? 'background:linear-gradient(90deg,rgba(79,227,193,.10),rgba(139,124,255,.06));border:1px solid rgba(79,227,193,.35)' : 'background:#161A27;border:1px solid #232838'),
+        check: 'width:16px;height:16px;border-radius:5px;flex-shrink:0;display:flex;align-items:center;justify-content:center;' + (on ? 'background:linear-gradient(135deg,#4FE3C1,#8B7CFF)' : 'border:1.5px solid #3A3F55') };
+    });
+    const total = PRESETS.filter((x) => st.on[x[0]]).reduce((a, b) => a + b[3], 0);
+    return { rows, presets, qcTotal: fmt(total) };
+  }
+}
+</script>
+</body>
+</html>

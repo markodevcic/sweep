@@ -1,0 +1,10 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+*.xcodeproj/xcuserdata/
+scripts/.sign-identity
+dist/
+scripts/.release-identity
+scripts/.notary-profile
+.venv/
