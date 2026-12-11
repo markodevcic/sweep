@@ -1,1 +1,238 @@
-{"v":3,"createdOnFiles":{"v":1,"at":"2026-12-10T14:30:00Z"},"title":"Sweep — macOS disk cleaner","launch":{"view":"canvas"},"pages":[],"boards":{"Main.dc.html":{"x":1280,"y":0,"w":1200,"h":780,"title":"2 · Disk overview + Quick Clean","is_interactive":true,"radius":12},"Sidebar.dc.html":{"x":5120,"y":0,"w":216,"h":780,"title":"Component · Sidebar"},"Onboarding.dc.html":{"x":0,"y":0,"w":1200,"h":780,"title":"1 · Onboarding (Full Disk Access)","is_interactive":true,"radius":12},"Scanning.dc.html":{"x":2560,"y":0,"w":1200,"h":780,"title":"3 · Smart Scan in progress","is_interactive":true,"radius":12},"Results.dc.html":{"x":3840,"y":0,"w":1200,"h":780,"title":"4 · Results & selection","is_interactive":true,"radius":12},"Confirm.dc.html":{"x":0,"y":1180,"w":1200,"h":780,"title":"5 · Confirm cleanup","is_interactive":true,"radius":12},"Cleaning.dc.html":{"x":1280,"y":1180,"w":1200,"h":780,"title":"6 · Cleaning & result","is_interactive":true,"radius":12},"History.dc.html":{"x":2560,"y":1180,"w":1200,"h":780,"title":"7 · History","is_interactive":true,"radius":12},"Settings.dc.html":{"x":3840,"y":1180,"w":1200,"h":780,"title":"8 · Settings","is_interactive":true,"radius":12},"MenuBar.dc.html":{"x":5120,"y":1180,"w":360,"h":500,"title":"9 · Menu bar popover","radius":14,"is_interactive":true},"ScanReady.dc.html":{"x":0,"y":2380,"w":1200,"h":780,"title":"3a · Smart Scan ready to start","is_interactive":true,"radius":12},"ScanDone.dc.html":{"x":1280,"y":2380,"w":1200,"h":780,"title":"3b · Smart Scan finished","is_interactive":true,"radius":12},"UpdateSheet.dc.html":{"x":0,"y":3280,"w":1200,"h":780,"title":"10 · Update available, install in one click","is_interactive":true,"radius":12},"UpdateStates.dc.html":{"x":1280,"y":3280,"w":1800,"h":580,"title":"10a · Update progress and errors","radius":12},"MenuBarUpdate.dc.html":{"x":3160,"y":3280,"w":360,"h":500,"title":"10b · Menu bar with an update","radius":14,"is_interactive":true},"UpdatePanel.dc.html":{"x":3600,"y":3280,"w":560,"h":460,"title":"Component · Update dialog","radius":16,"is_interactive":true}},"order":["Main.dc.html","Onboarding.dc.html","Scanning.dc.html","ScanReady.dc.html","ScanDone.dc.html","Results.dc.html","Sidebar.dc.html","Confirm.dc.html","Cleaning.dc.html","History.dc.html","Settings.dc.html","MenuBar.dc.html","UpdateSheet.dc.html","UpdateStates.dc.html","MenuBarUpdate.dc.html","UpdatePanel.dc.html"],"notes":{"row1":{"x":0,"y":-300,"text":"Sweep — main flow: onboarding → overview → scan → results","kind":"title1","maxW":5336},"row2":{"x":0,"y":880,"text":"Cleaning, history, settings and menu bar","kind":"title1","maxW":5480},"row3":{"x":0,"y":2080,"text":"Smart Scan: ready to start and finished","kind":"title1","maxW":2480},"row4":{"x":0,"y":2980,"text":"Updates: check GitHub releases, install in one click","kind":"title1","maxW":4160}},"designSystems":[]}
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-10T14:30:00Z"
+  },
+  "title": "Sweep — macOS disk cleaner",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 780,
+      "title": "2 · Disk overview + Quick Clean",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Sidebar.dc.html": {
+      "x": 5120,
+      "y": 0,
+      "w": 216,
+      "h": 780,
+      "title": "Component · Sidebar"
+    },
+    "Onboarding.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 780,
+      "title": "1 · Onboarding (Full Disk Access)",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Scanning.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 780,
+      "title": "3 · Smart Scan in progress",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Results.dc.html": {
+      "x": 3840,
+      "y": 0,
+      "w": 1200,
+      "h": 780,
+      "title": "4 · Results & selection",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Confirm.dc.html": {
+      "x": 0,
+      "y": 1180,
+      "w": 1200,
+      "h": 780,
+      "title": "5 · Confirm cleanup",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Cleaning.dc.html": {
+      "x": 1280,
+      "y": 1180,
+      "w": 1200,
+      "h": 780,
+      "title": "6 · Cleaning & result",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "History.dc.html": {
+      "x": 2560,
+      "y": 1180,
+      "w": 1200,
+      "h": 780,
+      "title": "7 · History",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "Settings.dc.html": {
+      "x": 3840,
+      "y": 1180,
+      "w": 1200,
+      "h": 780,
+      "title": "8 · Settings",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "MenuBar.dc.html": {
+      "x": 5120,
+      "y": 1180,
+      "w": 360,
+      "h": 540,
+      "title": "9 · Menu bar popover",
+      "radius": 14,
+      "is_interactive": true
+    },
+    "ScanReady.dc.html": {
+      "x": 0,
+      "y": 2380,
+      "w": 1200,
+      "h": 780,
+      "title": "3a · Smart Scan ready to start",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "ScanDone.dc.html": {
+      "x": 1280,
+      "y": 2380,
+      "w": 1200,
+      "h": 780,
+      "title": "3b · Smart Scan finished",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "UpdateSheet.dc.html": {
+      "x": 0,
+      "y": 3280,
+      "w": 1200,
+      "h": 780,
+      "title": "10 · Update available, install in one click",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "UpdateStates.dc.html": {
+      "x": 1280,
+      "y": 3280,
+      "w": 1800,
+      "h": 580,
+      "title": "10a · Update progress and errors",
+      "radius": 12
+    },
+    "MenuBarUpdate.dc.html": {
+      "x": 3160,
+      "y": 3280,
+      "w": 360,
+      "h": 540,
+      "title": "10b · Menu bar with an update",
+      "radius": 14,
+      "is_interactive": true
+    },
+    "UpdatePanel.dc.html": {
+      "x": 3600,
+      "y": 3280,
+      "w": 560,
+      "h": 460,
+      "title": "Component · Update dialog",
+      "radius": 16,
+      "is_interactive": true
+    },
+    "MenuBarStates.dc.html": {
+      "x": 0,
+      "y": 4480,
+      "w": 1600,
+      "h": 780,
+      "title": "11 · Menu bar: keeps running after ⌘Q, next Quick Clean, updates",
+      "radius": 12
+    },
+    "MenuBarScan.dc.html": {
+      "x": 1680,
+      "y": 4480,
+      "w": 2000,
+      "h": 660,
+      "title": "11a · Smart Scan and cleaning from the menu bar",
+      "radius": 12
+    },
+    "MenuBarAuto.dc.html": {
+      "x": 3760,
+      "y": 4480,
+      "w": 1200,
+      "h": 660,
+      "title": "11b · Weekly Quick Clean, on its own",
+      "radius": 12
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Onboarding.dc.html",
+    "Scanning.dc.html",
+    "ScanReady.dc.html",
+    "ScanDone.dc.html",
+    "Results.dc.html",
+    "Sidebar.dc.html",
+    "Confirm.dc.html",
+    "Cleaning.dc.html",
+    "History.dc.html",
+    "Settings.dc.html",
+    "MenuBar.dc.html",
+    "UpdateSheet.dc.html",
+    "UpdateStates.dc.html",
+    "MenuBarUpdate.dc.html",
+    "UpdatePanel.dc.html",
+    "MenuBarStates.dc.html",
+    "MenuBarScan.dc.html",
+    "MenuBarAuto.dc.html"
+  ],
+  "notes": {
+    "row1": {
+      "x": 0,
+      "y": -300,
+      "text": "Sweep — main flow: onboarding → overview → scan → results",
+      "kind": "title1",
+      "maxW": 5336
+    },
+    "row2": {
+      "x": 0,
+      "y": 880,
+      "text": "Cleaning, history, settings and menu bar",
+      "kind": "title1",
+      "maxW": 5480
+    },
+    "row3": {
+      "x": 0,
+      "y": 2080,
+      "text": "Smart Scan: ready to start and finished",
+      "kind": "title1",
+      "maxW": 2480
+    },
+    "row4": {
+      "x": 0,
+      "y": 2980,
+      "text": "Updates: check GitHub releases, install in one click",
+      "kind": "title1",
+      "maxW": 4160
+    },
+    "row5": {
+      "x": 0,
+      "y": 4180,
+      "text": "Menu bar: keeps running after ⌘Q, cleans every week and updates on its own",
+      "kind": "title1",
+      "maxW": 4960
+    }
+  },
+  "designSystems": []
+}

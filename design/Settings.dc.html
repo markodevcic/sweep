@@ -51,13 +51,24 @@ button{font-family:Inter,sans-serif;cursor:pointer}
         </section>
         <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; animation: rise .4s .08s both">
           <div style="display: flex; justify-content: space-between; align-items: center">
-            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Quick Clean presets</h2><span style="font-size: 11px; color: #8B90A5">Run from Overview, the menu bar or with ⌥⌘K</span></div>
+            <div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Quick Clean presets</h2><span style="font-size: 11px; color: #8B90A5">Run from Overview, the menu bar, with ⌥⌘K or every week</span></div>
             <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">66.5 GB</span>
           </div>
           <div style="display: flex; flex-wrap: wrap; gap: 6px">
             <sc-for list="{{chips}}" as="c" hint-placeholder-count="8">
               <button type="button" onClick="{{c.flip}}" aria-pressed="{{c.on}}" style="{{c.style}}">{{c.label}}</button>
             </sc-for>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 2px; padding-top: 12px; border-top: 1px solid #1F2334">
+            <div style="display: flex; align-items: center; gap: 6px">
+              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 500">Run every week</span><span style="{{schedSubStyle}}">{{schedSub}}</span></div>
+              <sc-if value="{{sched.on}}" hint-placeholder-val="{{ true }}">
+                <button type="button" onClick="{{nextDay}}" aria-label="{{dayAria}}" style="height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 5px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font-size: 12px; font-weight: 600">{{day}}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B90A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+                <span style="font-size: 12px; color: #A3A8BC">at</span>
+                <button type="button" onClick="{{nextTime}}" aria-label="{{timeAria}}" style="height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 5px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums">{{time}}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B90A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+              </sc-if>
+              <button type="button" role="switch" aria-checked="{{sched.on}}" aria-label="Run Quick Clean every week" onClick="{{sched.flip}}" style="{{schedTrack}}"><span style="{{sched.knob}}"></span></button>
+            </div>
           </div>
         </section>
         <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 16px; display: flex; align-items: center; gap: 12px; animation: rise .4s .1s both">
@@ -127,7 +138,6 @@ button{font-family:Inter,sans-serif;cursor:pointer}
 const T = [
   ['menubar', 'Menu bar icon', 'Free space always in sight', true],
   ['login', 'Launch at login', 'Menu bar only, no window', true],
-  ['weekly', 'Weekly background scan', 'Mondays at 9:00, notification only', false],
   ['quit', 'Quit apps without asking', 'e.g. Spotify before clearing its cache', false]
 ];
 const CH = [
@@ -136,7 +146,7 @@ const CH = [
   ['runner', 'Old runner versions · 900 MB', false], ['logs', 'Logs & Trash · 40 MB', false]
 ];
 class Component extends DCLogic {
-  constructor(p) { super(p); const on = {}; T.forEach((t) => { on[t[0]] = t[3]; }); const chips = {}; CH.forEach((c) => { chips[c[0]] = c[2]; }); this.state = { on, chips, mode: 'trash', auto: true, update: 'current' }; }
+  constructor(p) { super(p); const on = {}; T.forEach((t) => { on[t[0]] = t[3]; }); const chips = {}; CH.forEach((c) => { chips[c[0]] = c[2]; }); this.state = { on, chips, mode: 'trash', auto: true, update: 'current', sched: true, day: 6, time: 2 }; }
   componentWillUnmount() { clearTimeout(this.timer); }
   check() {
     this.setState({ update: 'checking' });
@@ -163,6 +173,9 @@ class Component extends DCLogic {
     const sw = (on, flip) => ({ on, flip,
       track: 'position:relative;width:38px;height:22px;border-radius:11px;border:0;padding:0;flex-shrink:0;transition:background .25s;' + (on ? 'background:linear-gradient(90deg,#4FE3C1,#8B7CFF)' : 'background:#2A2F42'),
       knob: 'position:absolute;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:left .25s cubic-bezier(.16,1,.3,1);left:' + (on ? '19px' : '3px') });
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const TIMES = ['08:00', '09:00', '10:00', '12:00', '14:00', '18:00', '22:00'];
+    const NEXT = ['Mon 14 Dec', 'Tue 15 Dec', 'Wed 16 Dec', 'Thu 17 Dec', 'Fri 18 Dec', 'Sat 12 Dec', 'Sun 13 Dec'];
     const lines = { current: 'Up to date · checked 2 minutes ago', checking: 'Checking GitHub for updates…', available: 'Sweep 1.1.0 is available' };
     return { chips, toggles,
       auto: sw(st.auto, () => this.setState({ auto: !st.auto })),
@@ -171,6 +184,14 @@ class Component extends DCLogic {
       checkLabel: u === 'checking' ? 'Checking…' : 'Check now',
       checkStyle: 'height:28px;padding:0 10px;border-radius:7px;border:1px solid #2A2F42;background:transparent;font-size:12px;' + (u === 'checking' ? 'color:#8B90A5;cursor:default' : 'color:#E8EAF2'),
       checkNow: () => this.check(),
+      sched: sw(st.sched, () => this.setState({ sched: !st.sched })),
+      schedSub: st.sched ? 'Next: ' + NEXT[st.day] + ', ' + TIMES[st.time] + ' · ' + (st.mode === 'trash' ? 'to the Trash' : 'deleted') : 'Off · runs only when you start it',
+      schedSubStyle: 'font-size:11px;' + (st.sched ? 'color:#7FF0D4' : 'color:#8B90A5'),
+      day: DAYS[st.day], time: TIMES[st.time],
+      dayAria: 'Day: ' + DAYS[st.day], timeAria: 'Time: ' + TIMES[st.time],
+      nextDay: () => this.setState({ day: (st.day + 1) % 7 }),
+      nextTime: () => this.setState({ time: (st.time + 1) % TIMES.length }),
+      schedTrack: 'margin-left:6px;' + sw(st.sched).track,
       sidebarUpdate: u === 'available' ? '1.1.0' : '', trashStyle: seg(st.mode === 'trash'), permStyle: seg(st.mode === 'perm'),
       setTrash: () => this.setState({ mode: 'trash' }), setPerm: () => this.setState({ mode: 'perm' }) };
   }

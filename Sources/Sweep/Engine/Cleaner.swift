@@ -4,6 +4,8 @@ enum Cleaner {
     struct Outcome {
         var ok: Bool
         var error: String?
+        /// Where moved items ended up in the Trash, so they can be deleted for good later.
+        var trashed: [URL] = []
     }
 
     /// Cleans one item. Never throws; the outcome says what happened.
@@ -36,6 +38,7 @@ enum Cleaner {
     private static func remove(_ paths: [String], mode: DeleteMode) async -> Outcome {
         await Task.detached(priority: .userInitiated) {
             var failures: [String] = []
+            var trashed: [URL] = []
             let trash = FS.home + "/.Trash"
             for p in paths where FS.exists(p) || FS.isSymlink(p) {
                 // Items already in the Trash can only be deleted for good.
@@ -44,15 +47,17 @@ enum Cleaner {
                     if permanent {
                         try removeForce(p)
                     } else {
-                        try FS.fm.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: nil)
+                        var moved: NSURL?
+                        try FS.fm.trashItem(at: URL(fileURLWithPath: p), resultingItemURL: &moved)
+                        if let moved { trashed.append(moved as URL) }
                     }
                 } catch {
                     failures.append((p as NSString).lastPathComponent)
                 }
             }
-            if failures.isEmpty { return Outcome(ok: true) }
+            if failures.isEmpty { return Outcome(ok: true, trashed: trashed) }
             if failures.count == paths.count { return Outcome(ok: false, error: "Permission denied or in use") }
-            return Outcome(ok: true, error: "\(failures.count) of \(paths.count) could not be removed")
+            return Outcome(ok: true, error: "\(failures.count) of \(paths.count) could not be removed", trashed: trashed)
         }.value
     }
 
@@ -71,6 +76,18 @@ enum Cleaner {
             }
             if FS.exists(p) { throw error }
         }
+    }
+
+    /// Deletes for good what an earlier clean moved to the Trash. Only paths that are still in a
+    /// Trash folder are touched, so anything the user put back stays where it is.
+    static func deleteFromTrash(_ urls: [URL]) async {
+        await Task.detached(priority: .userInitiated) {
+            for url in urls {
+                let p = url.path
+                guard p.contains("/.Trash/") || p.contains("/.Trashes/"), FS.exists(p) || FS.isSymlink(p) else { continue }
+                try? removeForce(p)
+            }
+        }.value
     }
 
     static func emptyTrash() async -> Outcome {

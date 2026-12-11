@@ -263,6 +263,7 @@ enum Disk {
         p.arguments = ["-c", "i=0; while /bin/kill -0 \"$1\" 2>/dev/null && [ $i -lt 150 ]; do /bin/sleep 0.2; i=$((i+1)); done; /usr/bin/open \"$0\"",
                        Bundle.main.bundlePath, String(getpid())]
         try? p.run()
+        QuitGate.allowed = true
         NSApp.terminate(nil)
     }
 

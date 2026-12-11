@@ -8,7 +8,6 @@ struct SettingsView: View {
     @State private var inactiveDays = Prefs.inactiveDays
     @State private var lowDisk = Prefs.lowDiskGB
     @State private var menuBar = Prefs.menuBarIcon
-    @State private var weekly = Prefs.weeklyScan
     @State private var quitApps = Prefs.quitAppsWithoutAsking
     @State private var login = Prefs.launchAtLogin
     @State private var folderInfo: [String: String] = [:]
@@ -85,7 +84,7 @@ struct SettingsView: View {
     private var presets: some View {
         let total = state.quickEstimate
         return SettingsCard {
-            cardHeader("Quick Clean presets", "Run from Overview, the menu bar or with ⌥⌘K") {
+            cardHeader("Quick Clean presets", "Run from Overview, the menu bar, with ⌥⌘K or every week") {
                 Text(total.map(Fmt.gb) ?? "…").font(Theme.number(15)).contentTransition(.numericText())
             }
             WrapLayout(spacing: 6) {
@@ -109,7 +108,43 @@ struct SettingsView: View {
                     .buttonStyle(.plain)
                 }
             }
+            weeklyRow
         }
+    }
+
+    /// The weekly Quick Clean: day, time and a switch.
+    private var weeklyRow: some View {
+        @Bindable var state = state
+        let next = state.nextAutoClean
+        let sub: String = !state.autoClean ? "Off · runs only when you start it"
+            : state.quickPresets.isEmpty ? "Pick at least one preset above"
+            : "Next: " + (next.map(Fmt.slot) ?? "—") + (state.deleteMode == .trash ? " · to the Trash" : " · deleted")
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Run every week").font(Theme.ui(13, .medium))
+                Text(sub).font(Theme.ui(11))
+                    .foregroundStyle(!state.autoClean ? Theme.muted : state.quickPresets.isEmpty ? Theme.amber : Theme.riskColor(.safe))
+            }
+            Spacer(minLength: 6)
+            if state.autoClean {
+                PickerPill(label: WeeklySchedule.dayName(state.schedule.weekday), help: "Day") {
+                    ForEach(WeeklySchedule.weekdays, id: \.self) { d in
+                        Button(WeeklySchedule.dayName(d)) { state.schedule.weekday = d }
+                    }
+                }
+                Text("at").font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
+                PickerPill(label: WeeklySchedule.timeLabel(state.schedule.minutes), help: "Time") {
+                    ForEach(WeeklySchedule.times, id: \.self) { m in
+                        Button(WeeklySchedule.timeLabel(m)) { state.schedule.minutes = m }
+                    }
+                }
+            }
+            GradientSwitch(on: $state.autoClean).padding(.leading, 6)
+                .help("Run Quick Clean every week")
+        }
+        .padding(.top, 12)
+        .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x1F2334)).frame(height: 1) }
+        .padding(.top, 2)
     }
 
     private var fullDiskAccess: some View {
@@ -162,9 +197,6 @@ struct SettingsView: View {
             }
             row("Launch at login", "Menu bar only, no window") {
                 GradientSwitch(on: $login).onChange(of: login) { _, v in Prefs.launchAtLogin = v; login = Prefs.launchAtLogin }
-            }
-            row("Weekly background scan", "Once a week, notification only") {
-                GradientSwitch(on: $weekly).onChange(of: weekly) { _, v in Prefs.weeklyScan = v }
             }
             row("Quit apps without asking", "e.g. Spotify before clearing its cache", last: true) {
                 GradientSwitch(on: $quitApps).onChange(of: quitApps) { _, v in Prefs.quitAppsWithoutAsking = v }
@@ -282,6 +314,32 @@ private struct SettingsCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border))
+    }
+}
+
+/// A dark pill that opens a menu, for the weekly Quick Clean's day and time.
+private struct PickerPill<Items: View>: View {
+    var label: String
+    var help: String
+    @ViewBuilder var items: Items
+
+    var body: some View {
+        Menu { items } label: {
+            HStack(spacing: 5) {
+                Text(label).font(Theme.ui(12, .semibold)).monospacedDigit()
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 9).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.field))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x2A2F42)))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(help)
     }
 }
 

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Menu bar: keeps running, next scan, updates</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+</style>
+</helmet>
+<div style="width: 1600px; height: 780px; box-sizing: border-box; padding: 36px 20px; display: flex; flex-direction: column; gap: 30px; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; border-radius: 12px">
+  <div style="display: flex; align-items: center; gap: 28px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC; width: 110px">Menu bar icon</span>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <div style="width: 150px; height: 30px; border-radius: 8px; background: #1B1D28; border: 1px solid #262A3A; display: flex; align-items: center; justify-content: center">
+        <span style="width: 30px; height: 22px; border-radius: 5px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Sweep icon"><circle cx="12" cy="12" r="8" fill="none" stroke="#E8EAF2" stroke-width="2.2" stroke-dasharray="3.4 2.6"></circle></svg></span>
+      </div>
+      <span style="font-size: 11.5px; color: #A3A8BC">Normal</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <div style="width: 150px; height: 30px; border-radius: 8px; background: #1B1D28; border: 1px solid #262A3A; display: flex; align-items: center; justify-content: center">
+        <span style="width: 30px; height: 22px; border-radius: 5px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Sweep icon with an update dot"><circle cx="12" cy="12" r="8" fill="none" stroke="#E8EAF2" stroke-width="2.2" stroke-dasharray="3.4 2.6"></circle><circle cx="19" cy="5" r="4" fill="#4FE3C1" stroke="#2A2C38" stroke-width="1.6"></circle></svg></span>
+      </div>
+      <span style="font-size: 11.5px; color: #A3A8BC">Update ready · mint dot</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <div style="width: 150px; height: 30px; border-radius: 8px; background: #1B1D28; border: 1px solid #262A3A; display: flex; align-items: center; justify-content: center">
+        <span style="width: 30px; height: 22px; border-radius: 5px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" role="img" aria-label="Sweep icon while scanning"><circle cx="12" cy="12" r="8" fill="none" stroke="rgba(232,234,242,.3)" stroke-width="2.2"></circle><circle cx="12" cy="12" r="8" fill="none" stroke="#E8EAF2" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="16 34"><animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="1.1s" repeatCount="indefinite"></animateTransform></circle></svg></span>
+      </div>
+      <span style="font-size: 11.5px; color: #A3A8BC">Scanning or cleaning · arc turns</span>
+    </div>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 8px">
+      <div style="width: 150px; height: 30px; border-radius: 8px; background: #1B1D28; border: 1px solid #262A3A; display: flex; align-items: center; justify-content: center">
+        <span style="width: 30px; height: 22px; border-radius: 5px; background: rgba(255,255,255,.12); display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E8EAF2" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="Sweep icon when space is low"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v5 M12 16v.4"></path></svg></span>
+      </div>
+      <span style="font-size: 11.5px; color: #A3A8BC">Low on space</span>
+    </div>
+  </div>
+
+  <div style="display: flex; gap: 40px">
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">After ⌘Q, the first time: Sweep says it's still here</span>
+      <dc-import name="MenuBar" view="handoff" hint-size="360px,540px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Next Quick Clean, date and time · an update ready</span>
+      <dc-import name="MenuBar" view="idle" update="1.0.2" hint-size="360px,540px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">The update installs right here, then Sweep restarts</span>
+      <dc-import name="MenuBar" view="installing" update="1.0.2" hint-size="360px,540px"></dc-import>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px">
+      <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Power button: quit completely, after one check</span>
+      <dc-import name="MenuBar" view="quit" hint-size="360px,540px"></dc-import>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":780}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

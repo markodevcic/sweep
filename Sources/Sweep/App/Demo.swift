@@ -1,28 +1,15 @@
 import AppKit
 import SwiftUI
 
-/// Design-check mode: `Sweep.app/Contents/MacOS/Sweep --demo [cleaning|menubar]`.
-/// Fills History with sample entries and can play a simulated cleanup.
+/// Design-check mode: `Sweep.app/Contents/MacOS/Sweep --demo [cleaning|menubar|autoclean]`.
+/// Fills History with sample entries and can play a simulated cleanup. `menubar` opens the menu
+/// bar panel and keeps it open; `autoclean` plays a weekly Quick Clean in it.
 /// Everything stays in memory: nothing is saved and no file is touched.
 enum Demo {
     static let enabled = CommandLine.arguments.contains("--demo")
     static let cleaning = enabled && CommandLine.arguments.contains("cleaning")
-    static let menuBar = enabled && CommandLine.arguments.contains("menubar")
-    private static var previewWindow: NSWindow?
-
-    /// The menu bar popover in a normal window, so it can be checked without clicking the status item.
-    @MainActor
-    static func showMenuBarPreview(_ state: AppState) {
-        let host = NSHostingView(rootView: MenuBarView().environment(state))
-        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 500), styleMask: [.titled, .closable],
-                         backing: .buffered, defer: false)
-        w.title = "Menu bar preview"
-        w.contentView = host
-        w.isReleasedWhenClosed = false
-        w.center()
-        w.makeKeyAndOrderFront(nil)
-        previewWindow = w
-    }
+    static let menuBar = enabled && (CommandLine.arguments.contains("menubar") || CommandLine.arguments.contains("autoclean"))
+    static let autoClean = enabled && CommandLine.arguments.contains("autoclean")
 
     private static let gb: Double = 1_000_000_000
 
@@ -46,6 +33,45 @@ enum Demo {
                 line("Docker build cache", .containers, 9.7),
             ]),
         ]
+    }
+
+    /// A weekly Quick Clean, faked like `playCleaning`.
+    @MainActor
+    static func playAutoClean(in state: AppState) {
+        let rows: [(String, CategoryID, Double, Preset)] = [
+            ("Xcode DerivedData", .xcode, 9.4, .derivedData), ("Project build folders", .projects, 6.2, .buildFolders),
+            ("Dev tool caches", .devTools, 2.7, .toolCaches),
+        ]
+        let items = rows.enumerated().map { i, r in
+            CleanupItem(id: "auto\(i)", category: r.1, title: r.0, note: "", location: "", size: Int64(r.2 * gb),
+                        risk: .safe, preset: r.3, action: .paths([]))
+        }
+        playCleaning(in: state, items: items, origin: .schedule, step: 1600)
+    }
+
+    /// A cleanup run whose progress is faked with timers. It never calls the Cleaner.
+    @MainActor
+    static func playCleaning(in state: AppState, items given: [CleanupItem], origin: CleaningRun.Origin, step: Int = 450) {
+        let run = CleaningRun(phase: .cleaning, items: given, mode: state.deleteMode, scope: "Demo", freeBefore: state.disk.free)
+        run.origin = origin
+        state.cleaning = run
+        if origin == .schedule { state.lastAutoRun = run }
+        Task { @MainActor in
+            run.started = Date()
+            for (i, item) in given.enumerated() {
+                if run.stopRequested { break }
+                run.statuses[i] = .running
+                run.current = item.title
+                try? await Task.sleep(for: .milliseconds(step))
+                run.statuses[i] = .ok
+                run.cleaned += item.size
+                if run.mode == .trash { run.trashedBytes += item.size }
+            }
+            run.phase = .done
+            run.finished = Date()
+            run.freeAfter = run.mode == .trash ? run.freeBefore : run.freeBefore + run.cleaned
+            if origin == .schedule { state.notifyWeekly(run) }
+        }
     }
 
     /// A cleanup run whose progress is faked with timers. It never calls the Cleaner.

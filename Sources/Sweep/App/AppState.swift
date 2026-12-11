@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Foundation
 import Observation
 
@@ -19,6 +20,8 @@ struct UsageRow: Identifiable, Equatable {
 final class CleaningRun {
     enum Phase { case preparing, cleaning, done }
     enum Status: Equatable { case pending, running, ok, failed(String), partial(String) }
+    /// Where the clean was started: the window, the menu bar, or the weekly schedule.
+    enum Origin { case app, menu, schedule }
 
     var phase: Phase
     var items: [CleanupItem]
@@ -31,6 +34,16 @@ final class CleaningRun {
     var started = Date()
     var finished: Date?
     var current: String = ""
+    var origin: Origin = .app
+    /// Where moved items ended up in the Trash, and how much of the clean that was.
+    var trashed: [URL] = []
+    var trashedBytes: Int64 = 0
+    var freeing = false
+    /// The moved items were deleted from the Trash afterwards.
+    var freed = false
+    var stopRequested = false
+    /// Items left alone because their app was open: item title and app name.
+    var skippedForApps: [(item: String, app: String)] = []
 
     init(phase: Phase, items: [CleanupItem], mode: DeleteMode, scope: String, freeBefore: Int64) {
         self.phase = phase
@@ -45,11 +58,20 @@ final class CleaningRun {
     var doneCount: Int { statuses.filter { $0 != .pending && $0 != .running }.count }
     var progress: Double { total > 0 ? min(1, Double(cleaned) / Double(total)) : (phase == .done ? 1 : 0) }
     var failedCount: Int { statuses.filter { if case .failed = $0 { return true } else { return false } }.count }
+    var okCount: Int { statuses.filter { if case .ok = $0 { return true }; if case .partial = $0 { return true }; return false }.count }
+    /// Part of the clean is still in the Trash, so the space isn't back yet.
+    var waitingInTrash: Bool { mode == .trash && trashedBytes > 0 && !freed }
 }
+
+/// What the menu bar panel shows besides its home view.
+enum MenuPanel: Equatable { case home, handoff, quit, scan, confirmClean, result }
 
 @MainActor
 @Observable
 final class AppState {
+    /// The one instance, for the app delegate and the menu bar.
+    static var shared: AppState?
+
     var screen: Screen = .overview
     var onboarded = Prefs.onboarded
     var disk = Disk.info()
@@ -83,6 +105,40 @@ final class AppState {
     var menuBarIcon: Bool = Prefs.menuBarIcon
     let updater = Updater()
 
+    // MARK: Menu bar
+
+    var menuPanel: MenuPanel = .home
+    var menuVisible = false
+    /// Opens the main window, optionally on a screen. Set by the menu bar controller.
+    @ObservationIgnored var openMain: (Screen?) -> Void = { _ in }
+    /// Captured from the main window, so the window can be opened again after it was closed.
+    @ObservationIgnored var openWindowAction: OpenWindowAction?
+    private var scanFromMenu = false
+
+    // MARK: Weekly Quick Clean
+
+    var autoClean = Prefs.autoClean {
+        didSet {
+            guard autoClean != oldValue else { return }
+            Prefs.autoClean = autoClean
+            scheduleChanged()
+        }
+    }
+    var schedule = WeeklySchedule(weekday: Prefs.autoCleanWeekday, minutes: Prefs.autoCleanMinutes) {
+        didSet {
+            guard schedule != oldValue else { return }
+            Prefs.autoCleanWeekday = schedule.weekday
+            Prefs.autoCleanMinutes = schedule.minutes
+            scheduleChanged()
+        }
+    }
+    var autoCleanSkip: Date? = Prefs.autoCleanSkip {
+        didSet { Prefs.autoCleanSkip = autoCleanSkip }
+    }
+    /// The last weekly run, for the notification's actions.
+    var lastAutoRun: CleaningRun?
+    @ObservationIgnored var autoTimer: Timer?
+
     private var timer: Timer?
     private var lowDiskNotified = false
 
@@ -90,13 +146,49 @@ final class AppState {
         timer = Timer.scheduledTimer(withTimeInterval: 600, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.tick() }
         }
+        NotificationRouter.shared.handle = { [weak self] kind, action in self?.notificationClicked(kind, action) }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            // A few minutes after waking, so disks and apps have settled.
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(150))
+                self?.checkAutoClean()
+                self?.scheduleAutoClean()
+            }
+        }
+        if Prefs.autoClean && Prefs.autoCleanSince == nil { Prefs.autoCleanSince = Date() }
+        scheduleAutoClean()
+        Task { @MainActor [weak self] in
+            // Catch a run missed while the Mac was off.
+            try? await Task.sleep(for: .seconds(90))
+            self?.checkAutoClean()
+        }
+        if Demo.autoClean {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(2))
+                Demo.playAutoClean(in: self)
+            }
+        }
         if Demo.cleaning {
             Task { @MainActor in Demo.playCleaning(in: self) }
         }
-        if Demo.menuBar {
-            Task { @MainActor in Demo.showMenuBarPreview(self) }
-        }
         updater.start()
+    }
+
+    // MARK: Menu bar panel
+
+    func menuOpened() {
+        refreshDisk()
+        refreshTrashSize()
+        if presetEstimates.isEmpty { estimatePresets() }
+    }
+
+    /// Questions don't stay open once the panel closes; scans and results do.
+    func menuClosed() {
+        switch menuPanel {
+        case .quit, .handoff: menuPanel = .home
+        case .confirmClean: menuPanel = .scan
+        default: break
+        }
     }
 
     // MARK: Disk
@@ -142,10 +234,7 @@ final class AppState {
         } else {
             lowDiskNotified = false
         }
-        if Prefs.weeklyScan, !scanning, cleaning == nil,
-           Date().timeIntervalSince(lastScan ?? .distantPast) > 7 * 86400 {
-            startScan(background: true)
-        }
+        checkAutoClean()
     }
 
     // MARK: Scan
@@ -165,8 +254,10 @@ final class AppState {
     private var scanID = UUID()
     var scanStopped = false
 
-    func startScan(background: Bool = false) {
+    /// `fromMenu`: started in the menu bar, which shows the progress; the window stays where it is.
+    func startScan(fromMenu: Bool = false) {
         guard !scanning else { return }
+        scanFromMenu = fromMenu
         let id = UUID()
         scanID = id
         scanning = true
@@ -178,7 +269,7 @@ final class AppState {
         categoryFound = [:]
         currentPath = ""
         categoryStatus = Dictionary(uniqueKeysWithValues: ScanEngine.displayOrder.map { ($0, .queued) })
-        if !background { screen = .scan }
+        if !fromMenu { screen = .scan }
         scanTask = Task {
             _ = await ScanEngine.run(settings: Prefs.scanSettings(),
                 onPath: { [weak self] p in if self?.scanID == id { self?.currentPath = p } },
@@ -191,7 +282,7 @@ final class AppState {
                     if done { self.categoryStatus[c] = .done }
                 })
             guard scanID == id else { return }
-            finishScan(background: background)
+            finishScan()
         }
     }
 
@@ -201,17 +292,33 @@ final class AppState {
         scanTask?.cancel()
         scanID = UUID()
         scanStopped = true
-        finishScan(background: false)
-        screen = items.isEmpty ? .overview : .results
+        scanFromMenu = false
+        finishScan()
+        if screen == .scan { screen = items.isEmpty ? .overview : .results }
     }
 
-    private func finishScan(background: Bool) {
+    private func finishScan() {
         for c in ScanEngine.displayOrder where categoryStatus[c] != .done { categoryStatus[c] = .done }
         scanning = false
         scanDuration = Date().timeIntervalSince(scanStarted ?? Date())
         lastScan = Date()
         Prefs.lastScan = lastScan
-        if background { Notifier.post("Sweep found \(Fmt.gb(foundTotal))", "Open Sweep to review what can be cleaned.") }
+        if scanFromMenu && !menuVisible {
+            Notifier.post("Smart Scan found \(Fmt.gb(foundTotal))",
+                          "Clean the safe items from the menu bar, or review everything in Sweep.", kind: "scan")
+        }
+        scanFromMenu = false
+    }
+
+    /// Smart Scan with its progress in the menu bar.
+    func startMenuScan() {
+        menuPanel = .scan
+        if !scanning { startScan(fromMenu: true) }
+    }
+
+    /// What "Clean safe items" in the menu bar takes: the safe items a scan selects by itself.
+    var menuSafeItems: [CleanupItem] {
+        items.filter { $0.risk == .safe && $0.autoSelect && !$0.isBlocked }
     }
 
     func items(in c: CategoryID) -> [CleanupItem] {
@@ -268,30 +375,76 @@ final class AppState {
         }
     }
 
-    private func execute(_ run: CleaningRun, quitApps: Bool) async {
+    /// Safe items from the last scan, cleaned from the menu bar after the user confirmed there.
+    func cleanSafeFromMenu() {
+        let chosen = menuSafeItems.sorted { $0.size > $1.size }
+        guard !chosen.isEmpty, cleaning.map({ $0.phase == .done }) ?? true else { return }
+        menuPanel = .result
+        if Demo.enabled { Demo.playCleaning(in: self, items: chosen, origin: .menu); return }
+        let run = CleaningRun(phase: .cleaning, items: chosen, mode: deleteMode, scope: "Safe items from the menu bar",
+                              freeBefore: Disk.info().free)
+        run.origin = .menu
+        cleaning = run
+        Task { await execute(run, quitApps: Prefs.quitAppsWithoutAsking) }
+    }
+
+    /// Deletes what a clean moved to the Trash, and nothing else in it.
+    func freeTrashed(_ run: CleaningRun) {
+        guard run.waitingInTrash, !run.freeing else { return }
+        if Demo.enabled { run.freed = true; run.freeAfter = run.freeBefore + run.cleaned; return }
+        run.freeing = true
+        let urls = run.trashed
+        Task {
+            await Cleaner.deleteFromTrash(urls)
+            run.freeing = false
+            run.freed = true
+            refreshDisk()
+            refreshTrashSize()
+            run.freeAfter = disk.free
+            if run.origin == .schedule && !menuVisible {
+                Notifier.post("Freed \(Fmt.gb(run.trashedBytes))", "\(Fmt.gb(disk.free)) free now.")
+            }
+        }
+    }
+
+    func execute(_ run: CleaningRun, quitApps: Bool) async {
         run.started = Date()
         for (i, item) in run.items.enumerated() {
+            if run.stopRequested { break }
             run.statuses[i] = .running
             run.current = item.title
             let outcome = await Cleaner.clean(item, mode: run.mode, quitApps: quitApps)
             if outcome.ok {
                 run.statuses[i] = outcome.error.map { .partial($0) } ?? .ok
                 run.cleaned += item.size
+                if !outcome.trashed.isEmpty {
+                    run.trashed += outcome.trashed
+                    run.trashedBytes += item.size
+                }
             } else {
-                run.statuses[i] = .failed(outcome.error ?? "Failed")
+                let error = outcome.error ?? "Failed"
+                run.statuses[i] = .failed(error)
+                if error.hasSuffix(" is running") {
+                    run.skippedForApps.append((item.title, String(error.dropLast(" is running".count))))
+                }
             }
         }
         run.phase = .done
         run.finished = Date()
         refreshDisk()
+        refreshTrashSize()
         run.freeAfter = disk.free
         let cleanedIDs = Set(run.items.enumerated().filter {
-            if case .failed = run.statuses[$0.offset] { return false } else { return true }
+            switch run.statuses[$0.offset] {
+            case .ok, .partial: return true
+            default: return false
+            }
         }.map(\.element.id))
         items.removeAll { cleanedIDs.contains($0.id) }
         selection.subtract(cleanedIDs)
 
-        let lines = run.items.enumerated().map { i, item -> HistoryEntry.Line in
+        let lines = run.items.enumerated().compactMap { i, item -> HistoryEntry.Line? in
+            if run.statuses[i] == .pending || run.statuses[i] == .running { return nil }
             var ok = true, err: String?
             switch run.statuses[i] {
             case .failed(let e): ok = false; err = e
@@ -305,7 +458,17 @@ final class AppState {
                                         freeAfter: run.freeAfter, lines: lines), at: 0)
             if !Demo.enabled { HistoryStore.save(history) }
         }
-        if !NSApp.isActive { Notifier.post("Cleaned \(Fmt.gb(run.cleaned))", "\(Fmt.gb(run.freeAfter)) free now.") }
+        switch run.origin {
+        case .app:
+            if !NSApp.isActive { Notifier.post("Cleaned \(Fmt.gb(run.cleaned))", "\(Fmt.gb(run.freeAfter)) free now.") }
+        case .menu:
+            if !menuVisible {
+                Notifier.post(run.waitingInTrash ? "Moved \(Fmt.gb(run.cleaned)) to the Trash" : "Cleaned \(Fmt.gb(run.cleaned))",
+                              run.waitingInTrash ? "Free the space from the menu bar." : "\(Fmt.gb(run.freeAfter)) free now.")
+            }
+        case .schedule:
+            notifyWeekly(run)
+        }
     }
 
     func emptyTrash() {

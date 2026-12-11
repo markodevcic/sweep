@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         ZStack {
@@ -38,6 +39,7 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.2), value: state.showConfirm)
         .animation(.easeOut(duration: 0.2), value: showUpdate)
         .ignoresSafeArea()
+        .onAppear { state.openWindowAction = openWindow }
     }
 
     private var showUpdate: Bool { state.updater.showSheet && state.updater.release != nil }

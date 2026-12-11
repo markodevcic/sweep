@@ -9,63 +9,388 @@
 <x-dc>
 <helmet>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 body{margin:0}
 a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
 @keyframes drop{from{opacity:0;transform:translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </helmet>
-<div style="width: 360px; height: 500px; box-sizing: border-box; background: linear-gradient(180deg, rgba(24,22,44,.97), rgba(12,13,19,.98)); border: 1px solid #2A2F45; border-radius: 14px; font-family: Inter, sans-serif; color: #E8EAF2; padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: drop .35s cubic-bezier(.16,1,.3,1) both; overflow: hidden">
+<div style="width: 360px; height: 540px; box-sizing: border-box; background: linear-gradient(180deg, rgba(24,22,44,.97), rgba(12,13,19,.98)); border: 1px solid #2A2F45; border-radius: 14px; font-family: Inter, sans-serif; color: #E8EAF2; padding: 16px; display: flex; flex-direction: column; gap: 14px; animation: drop .35s cubic-bezier(.16,1,.3,1) both; overflow: hidden">
+
   <div style="display: flex; align-items: center; justify-content: space-between">
     <div style="display: flex; align-items: center; gap: 8px">
       <svg width="20" height="20" viewBox="0 0 26 26" aria-hidden="true"><defs><linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs><circle cx="13" cy="13" r="11" fill="none" stroke="url(#mg)" stroke-width="2.5" stroke-dasharray="52 18" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 13 13" to="360 13 13" dur="8s" repeatCount="indefinite"></animateTransform></circle><circle cx="13" cy="13" r="4" fill="url(#mg)"></circle></svg>
       <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">Sweep</span>
     </div>
-    <button type="button" aria-label="Settings" style="width: 28px; height: 28px; border-radius: 7px; border: 0; background: #1C2030; color: #A3A8BC; display: flex; align-items: center; justify-content: center; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"></path></svg></button>
-  </div>
-  <div style="display: flex; align-items: center; gap: 16px; padding: 14px; background: #141722; border: 1px solid #232738; border-radius: 12px">
-    <div style="position: relative; width: 104px; height: 104px; flex-shrink: 0">
-      <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
-        <defs><linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
-        <circle cx="52" cy="52" r="44" fill="none" stroke="#1E2231" stroke-width="9"></circle>
-        <circle cx="52" cy="52" r="44" fill="none" stroke="url(#mr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="116" transform="rotate(-90 52 52)">
-          <animate attributeName="stroke-dashoffset" from="276.5" to="116" dur="1.4s" calcMode="spline" keyTimes="0;1" keySplines="0.16 1 0.3 1" fill="freeze"></animate>
-        </circle>
-      </svg>
-      <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">58%</span><span style="font-size: 10px; color: #8B90A5">used</span></div>
-    </div>
-    <div style="display: flex; flex-direction: column; gap: 4px">
-      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -.5px">195 GB</span>
-      <span style="font-size: 12px; color: #A3A8BC">free of 460 GB</span>
-      <span style="margin-top: 4px; align-self: flex-start; font-size: 10px; font-weight: 600; color: #7FF0D4; background: rgba(79,227,193,.13); padding: 2px 8px; border-radius: 999px">All good</span>
+    <div style="display: flex; gap: 6px">
+      <a href="Settings.dc.html" aria-label="Settings" style="width: 28px; height: 28px; border-radius: 7px; background: #1C2030; color: #A3A8BC; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4"></path></svg></a>
+      <button type="button" aria-label="Quit Sweep" onClick="{{askQuit}}" style="{{powerStyle}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3v8 M6.3 7.2a8 8 0 1 0 11.4 0"></path></svg></button>
     </div>
   </div>
-  <sc-if value="{{hasUpdate}}" hint-placeholder-val="{{ false }}">
-    <a href="UpdateSheet.dc.html" style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(79,227,193,.12), rgba(139,124,255,.10)); border: 1px solid rgba(79,227,193,.3); color: #E8EAF2; text-decoration: none">
-      <span style="width: 30px; height: 30px; border-radius: 8px; background: rgba(79,227,193,.16); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"></path></svg></span>
-      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; font-weight: 600">Sweep {{update}} is available</span><span style="font-size: 11px; color: #A3A8BC">Install and restart in one click</span></span>
-      <span style="height: 26px; padding: 0 11px; display: flex; align-items: center; border-radius: 7px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 12px; font-weight: 600">Update</span>
-    </a>
+
+  <sc-if value="{{showHandoff}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(79,227,193,.12), rgba(139,124,255,.10)); border: 1px solid rgba(79,227,193,.32); animation: rise .4s both">
+      <div style="display: flex; gap: 10px">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: rgba(79,227,193,.16); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18 M3 5v14h18V5 M12 16V9 M9 12l3-3 3 3"></path></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 13px; font-weight: 600">Sweep is still running</span>
+          <span style="font-size: 11.5px; line-height: 1.4; color: #A3A8BC">⌘Q closed the window. Sweep keeps watching your disk from here and runs the weekly Quick Clean.</span>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 6px; padding-left: 40px">
+        <button type="button" onClick="{{gotIt}}" style="height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 12px; font-weight: 600">Got it</button>
+        <button type="button" onClick="{{askQuit}}" style="height: 28px; padding: 0 8px; border: 0; background: transparent; color: #A3A8BC; font-size: 12px; font-weight: 500">Quit completely</button>
+      </div>
+    </div>
   </sc-if>
-  <div style="display: flex; flex-direction: column; gap: 2px">
-    <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 8px 4px; border-bottom: 1px solid #1F2334"><span style="color: #A3A8BC">Last cleanup</span><span style="font-weight: 600">today · 108 GB</span></div>
-    <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 8px 4px; border-bottom: 1px solid #1F2334"><span style="color: #A3A8BC">Trash</span><span style="font-weight: 600">0 B</span></div>
-    <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 8px 4px"><span style="color: #A3A8BC">Warn below</span><span style="font-weight: 600">20 GB</span></div>
-  </div>
-  <div style="flex: 1"></div>
-  <div style="display: flex; flex-direction: column; gap: 8px">
-    <a href="Cleaning.dc.html" style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700">Quick Clean · 66.5 GB</span><span style="font-size: 10px; font-weight: 500; opacity: .75">Tool caches · build folders · DerivedData</span></span><span style="font-size: 11px; font-weight: 600; opacity: .7">⌥⌘K</span></a>
-    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-      <a href="Scanning.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 21l-4.3-4.3"></path><circle cx="11" cy="11" r="7"></circle></svg>Smart Scan</a>
-      <a href="Main.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open Sweep</a>
+
+  <sc-if value="{{showDisk}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; align-items: center; gap: 16px; padding: 14px; background: #141722; border: 1px solid #232738; border-radius: 12px">
+      <div style="position: relative; width: 104px; height: 104px; flex-shrink: 0">
+        <svg width="104" height="104" viewBox="0 0 104 104" aria-hidden="true">
+          <defs><linearGradient id="mr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+          <circle cx="52" cy="52" r="44" fill="none" stroke="#1E2231" stroke-width="9"></circle>
+          <circle cx="52" cy="52" r="44" fill="none" stroke="url(#mr)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="{{diskOffset}}" transform="rotate(-90 52 52)" style="transition: stroke-dashoffset 1s cubic-bezier(.16,1,.3,1)"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center"><span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 18px">{{diskPct}}</span><span style="font-size: 10px; color: #8B90A5">used</span></div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -.5px">{{diskFree}}</span>
+        <span style="font-size: 12px; color: #A3A8BC">free of 460 GB</span>
+        <span style="margin-top: 4px; align-self: flex-start; font-size: 10px; font-weight: 600; color: #7FF0D4; background: rgba(79,227,193,.13); padding: 2px 8px; border-radius: 999px">{{diskPill}}</span>
+      </div>
     </div>
-  </div>
+  </sc-if>
+
+  <sc-if value="{{showUpdate}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 12px; background: linear-gradient(90deg, rgba(79,227,193,.12), rgba(139,124,255,.10)); border: 1px solid rgba(79,227,193,.3)">
+      <span style="width: 30px; height: 30px; border-radius: 8px; background: rgba(79,227,193,.16); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11 M7 10l5 5 5-5 M5 20h14"></path></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; font-weight: 600">Sweep {{version}} is available</span><a href="UpdateSheet.dc.html" style="font-size: 11px; color: #A3A8BC; text-decoration: none">See what's new</a></span>
+      <button type="button" onClick="{{install}}" style="height: 26px; padding: 0 11px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 12px; font-weight: 600">Update</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showInstalling}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: linear-gradient(90deg, rgba(79,227,193,.12), rgba(139,124,255,.10)); border: 1px solid rgba(79,227,193,.3)">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px"><span style="font-weight: 600">{{installLabel}}</span><span style="color: #A3A8BC; font-variant-numeric: tabular-nums">{{installDetail}}</span></div>
+      <div style="height: 5px; border-radius: 3px; background: #1E2231; overflow: hidden"><div style="{{installBar}}"></div></div>
+      <span style="font-size: 11px; color: #A3A8BC">Sweep restarts by itself when it's done.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showFacts}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column">
+      <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 8px 4px; border-bottom: 1px solid #1F2334"><span style="color: #A3A8BC">Last cleanup</span><span style="font-weight: 600">today · 108 GB</span></div>
+      <div style="display: flex; justify-content: space-between; font-size: 12px; padding: 8px 4px; border-bottom: 1px solid #1F2334"><span style="color: #A3A8BC">Trash</span><span style="font-weight: 600">0 B</span></div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 4px">
+        <span style="display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; color: #A3A8BC">Next Quick Clean</span><span style="font-size: 11px; color: #8B90A5">Weekly · 3 presets</span></span>
+        <span style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-size: 12px; font-weight: 600">{{nextRun}}</span><span style="display: flex; gap: 6px; font-size: 11px"><span style="color: #7FF0D4">{{nextIn}}</span><button type="button" onClick="{{skip}}" style="padding: 0; border: 0; background: transparent; color: #A3A8BC; font-size: 11px; text-decoration: underline; text-underline-offset: 2px">{{skipLabel}}</button></span></span>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{scanPanel}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: baseline; justify-content: space-between">
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px">{{panelTitle}}</span>
+      <span style="font-size: 11.5px; color: #A3A8BC; font-variant-numeric: tabular-nums">{{panelMeta}}</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 14px; padding: 14px; background: #141722; border: 1px solid #232738; border-radius: 12px">
+      <div style="position: relative; width: 76px; height: 76px; flex-shrink: 0">
+        <svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true">
+          <defs><linearGradient id="ms" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+          <circle cx="38" cy="38" r="32" fill="none" stroke="#1E2231" stroke-width="7"></circle>
+          <circle cx="38" cy="38" r="32" fill="none" stroke="url(#ms)" stroke-width="7" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="{{ringOffset}}" transform="rotate(-90 38 38)" style="transition: stroke-dashoffset .3s ease-out"></circle>
+        </svg>
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 15px; color: #4FE3C1">{{ringPct}}</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+        <span style="font-size: 10.5px; letter-spacing: 1px; text-transform: uppercase; color: #8B90A5">{{bigLabel}}</span>
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: -.5px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent">{{bigValue}}</span>
+        <span style="font-size: 11px; color: #8B90A5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{currentPath}}</span>
+      </div>
+    </div>
+    <div style="display: flex; flex-direction: column; padding: 8px 12px; background: #141722; border: 1px solid #232738; border-radius: 12px">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+        <div style="display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: 9px; height: 30px">
+          <span style="display: flex; align-items: center; justify-content: center; color: #4FE3C1">
+            <sc-if value="{{r.done}}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="done"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+            <sc-if value="{{r.running}}" hint-placeholder-val="{{ false }}"><span style="width: 11px; height: 11px; box-sizing: border-box; border-radius: 50%; border: 2px solid #4FE3C1; border-right-color: transparent; animation: spin .8s linear infinite"></span></sc-if>
+            <sc-if value="{{r.queued}}" hint-placeholder-val="{{ false }}"><span style="width: 6px; height: 6px; border-radius: 50%; background: #3A3F55"></span></sc-if>
+          </span>
+          <span style="{{r.nameStyle}}">{{r.name}}</span>
+          <span style="{{r.sizeStyle}}">{{r.size}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{foundPanel}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 8px">
+      <span style="width: 20px; height: 20px; border-radius: 50%; background: rgba(79,227,193,.16); color: #4FE3C1; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span>
+      <span style="font-size: 13px; font-weight: 600">Scan finished</span>
+      <span style="font-size: 11.5px; color: #8B90A5">42 s · 412 items</span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #141722; border: 1px solid #232738; border-radius: 12px; animation: rise .4s both">
+      <div style="display: flex; align-items: baseline; gap: 8px">
+        <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 32px; letter-spacing: -.8px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent">72.4 GB</span>
+        <span style="font-size: 12px; color: #A3A8BC">found to clean</span>
+      </div>
+      <div style="display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden">
+        <span style="flex: 58.2; background: #4FE3C1"></span>
+        <span style="flex: 11; background: #F5B44C"></span>
+        <span style="flex: 3.2; background: #FF8A96"></span>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 6px; font-size: 12px">
+        <div style="display: flex; align-items: center; gap: 8px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #4FE3C1"></span><span style="font-weight: 600">Safe</span><span style="flex: 1; color: #8B90A5">rebuilt automatically</span><span style="font-weight: 600">58.2 GB</span></div>
+        <div style="display: flex; align-items: center; gap: 8px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #F5B44C"></span><span style="font-weight: 600">Review</span><span style="flex: 1; color: #8B90A5">may hold your setup</span><span style="font-weight: 600">11.0 GB</span></div>
+        <div style="display: flex; align-items: center; gap: 8px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #FF8A96"></span><span style="font-weight: 600">Caution</span><span style="flex: 1; color: #8B90A5">can't be restored</span><span style="font-weight: 600">3.2 GB</span></div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showFoundNotice}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: rgba(79,227,193,.07); border: 1px solid rgba(79,227,193,.22); font-size: 11.5px; line-height: 1.4; color: #C9CDDB">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4FE3C1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z M8.5 12l2.5 2.5 4.5-5"></path></svg>
+      <span>Clean now takes only Safe items. Review and Caution wait until you look at them in Sweep.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showCleaned}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 14px; background: #141722; border: 1px solid #232738; border-radius: 12px; animation: rise .4s both">
+      <span style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #4FE3C1, #8B7CFF); color: #0B0C12; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span>
+      <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 28px; letter-spacing: -.6px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent">{{cleanedBig}}</span>
+      <span style="font-size: 12px; color: #A3A8BC">{{cleanedSub}}</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showTrashCard}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #141722; border: 1px solid #232738; animation: rise .4s .1s both">
+      <span style="width: 30px; height: 30px; border-radius: 8px; background: #1C2030; color: #A3A8BC; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13 M10 11v6 M14 11v6"></path></svg></span>
+      <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 12px; font-weight: 600">Free the space now?</span><span style="font-size: 11px; color: #8B90A5">Deletes only these 286 items from the Trash.</span></span>
+      <button type="button" onClick="{{empty}}" style="height: 28px; padding: 0 10px; border: 0; border-radius: 7px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 12px; font-weight: 600; white-space: nowrap">Free 58.2 GB</button>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showReviewNotice}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: rgba(245,180,76,.08); border: 1px solid rgba(245,180,76,.28); font-size: 11.5px; line-height: 1.4; color: #C9CDDB">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F5B44C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v6 M12 16.5v.5"></path></svg>
+      <span>14.2 GB of Review and Caution items waits for you to check.</span>
+    </div>
+  </sc-if>
+
+  <div style="flex: 1"></div>
+
+  <sc-if value="{{showActions}}" hint-placeholder-val="{{ true }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <a href="Cleaning.dc.html" style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg><span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 700">Quick Clean · 66.5 GB</span><span style="font-size: 10px; font-weight: 500; opacity: .75">Tool caches · build folders · DerivedData</span></span><span style="font-size: 11px; font-weight: 600; opacity: .7">⌥⌘K</span></a>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" onClick="{{scan}}" style="height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 21l-4.3-4.3"></path><circle cx="11" cy="11" r="7"></circle></svg>Smart Scan</button>
+        <a href="Main.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open Sweep</a>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showQuit}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: #1A1622; border: 1px solid rgba(255,138,150,.35); animation: rise .3s both">
+      <span style="font-size: 14px; font-weight: 600">Quit Sweep completely?</span>
+      <span style="font-size: 11.5px; line-height: 1.45; color: #A3A8BC">The menu bar icon goes away and the weekly Quick Clean won't run until you open Sweep again.</span>
+      <div style="display: flex; gap: 8px; justify-content: flex-end">
+        <button type="button" onClick="{{cancel}}" style="height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px; font-weight: 500">Keep running</button>
+        <button type="button" onClick="{{cancel}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: #FF8A96; color: #0B0C12; font-size: 12px; font-weight: 600">Quit Sweep</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{scanActions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" onClick="{{cancel}}" style="height: 36px; border-radius: 10px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">Stop scan</button>
+        <a href="Scanning.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open in Sweep</a>
+      </div>
+      <span style="font-size: 11px; color: #8B90A5; text-align: center">Close this anytime. Sweep tells you when it's done.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{foundActions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button type="button" onClick="{{askClean}}" style="height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; text-align: left"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg><span style="flex: 1; font-size: 13px; font-weight: 700">Clean safe items · 58.2 GB</span></button>
+      <a href="Results.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open results in Sweep<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7 M9 7h8v8"></path></svg></a>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{showConfirm}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 12px; background: #171B28; border: 1px solid #2E3350; animation: rise .3s both">
+      <span style="font-size: 14px; font-weight: 600">Move 58.2 GB to the Trash?</span>
+      <span style="font-size: 11.5px; line-height: 1.45; color: #A3A8BC">286 Safe items: caches and build output your tools rebuild on their own. You can put them back from the Trash.</span>
+      <div style="display: flex; gap: 8px; justify-content: flex-end">
+        <button type="button" onClick="{{backToFound}}" style="height: 34px; padding: 0 14px; border-radius: 9px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px; font-weight: 500">Cancel</button>
+        <button type="button" onClick="{{clean}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 12px; font-weight: 600">Move to Trash</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{autoActions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <button type="button" onClick="{{cancel}}" style="height: 36px; border-radius: 10px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">Stop</button>
+        <a href="Cleaning.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open in Sweep</a>
+      </div>
+      <span style="font-size: 11px; color: #8B90A5; text-align: center">Started on schedule, Sunday 10:00 · only your Quick Clean presets</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{cleaningActions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <a href="Cleaning.dc.html" style="height: 36px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Open in Sweep</a>
+      <span style="font-size: 11px; color: #8B90A5; text-align: center">Everything goes to the Trash, so you can put it back.</span>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{cleanedActions}}" hint-placeholder-val="{{ false }}">
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <a href="Results.dc.html" style="height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 12px; text-decoration: none">Review the rest</a>
+      <button type="button" onClick="{{cancel}}" style="height: 40px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600">Done</button>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"update":{"editor":"text","default":""},"$preview":{"width":360,"height":500}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["idle","handoff","installing","quit","scanning","found","confirm","cleaning","cleaned","auto"],"default":"idle"},"update":{"editor":"text","default":""},"$preview":{"width":360,"height":540}}'>
+const CATS = [
+  ['Xcode', 21.3, '~/Library/Developer/Xcode/DerivedData'], ['Simulators & devices', 4.2, '~/Library/Developer/CoreSimulator/Devices'],
+  ['Project build folders', 14.8, '~/Projects/shop-app/node_modules'], ['Git worktrees', 1.9, '~/Projects/api/.worktrees/fix-auth'],
+  ['App caches', 7.4, '~/Library/Caches/com.spotify.client'], ['Dev tool caches', 8.6, '~/.gradle/caches/modules-2'],
+  ['SDKs & toolchains', 3.1, '~/fvm/versions/3.19.6'], ['Containers', 9.1, 'Docker build cache'],
+  ['IDEs & editors', 0.9, '~/Library/Caches/JetBrains'], ['AI tools & models', 0, '~/.ollama/models'],
+  ['CI runners', 0.4, '~/actions-runner/_work/_temp'], ['Installers', 0.6, '~/Downloads/Xcode_16.dmg'],
+  ['Trash & logs', 0.1, '~/Library/Logs'], ['Large & unknown', 0, '~/Movies']
+];
+const CLEAN = [
+  ['Xcode DerivedData', 21.3, '~/Library/Developer/Xcode/DerivedData/Shop-ab12'], ['node_modules · 23 projects', 14.8, '~/Projects/shop-app/node_modules'],
+  ['Dev tool caches', 8.6, '~/.gradle/caches/modules-2'], ['App caches', 7.4, '~/Library/Caches/com.spotify.client'],
+  ['Simulators', 4.2, 'iPhone 15 · iOS 17.5 (unavailable)'], ['Trash & logs', 1.9, '~/Library/Logs/DiagnosticReports']
+];
+const AUTO = [
+  ['Xcode DerivedData', 9.4, '~/Library/Developer/Xcode/DerivedData/Shop-ab12'], ['Project build folders', 6.2, '~/Projects/shop-app/node_modules'],
+  ['Dev tool caches', 2.7, '~/.gradle/caches/modules-2']
+];
+const STATIC = { scanning: 7, cleaning: 2, auto: 1 };
+const gb = (n) => n > 0 ? n.toFixed(1) + ' GB' : 'Nothing';
+const row = (name, size, i, at, list) => ({
+  name, size: i < at ? gb(size) : i === at ? '…' : '',
+  done: i < at, running: i === at, queued: i > at,
+  nameStyle: 'font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (i <= at ? '#E8EAF2' : '#8B90A5'),
+  sizeStyle: 'font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:' + (i < at && size === 0 ? '#8B90A5' : '#E8EAF2')
+});
 class Component extends DCLogic {
-  renderVals() { return { update: this.props.update ?? '', hasUpdate: !!this.props.update }; }
+  constructor(p) { super(p); this.state = { view: null, at: null, pct: null, phase: null, updated: false, skipped: false }; this.timers = []; }
+  componentWillUnmount() { this.stop(); }
+  stop() { this.timers.forEach((t) => clearTimeout(t)); this.timers = []; }
+  later(ms, fn) { this.timers.push(setTimeout(fn, ms)); }
+  go(view, extra) { this.stop(); this.setState(Object.assign({ view, at: null, pct: null, phase: null, emptied: false }, extra || {})); }
+  run(view, count, ms, next) {
+    this.go(view, { at: 0 });
+    const step = () => {
+      const at = (this.state.at || 0) + 1;
+      this.setState({ at });
+      if (at < count) this.later(ms, step); else this.later(400, () => this.go(next));
+    };
+    this.later(ms, step);
+  }
+  install() {
+    this.go('installing', { pct: 0, phase: 'download' });
+    const step = () => {
+      const pct = Math.min(100, (this.state.pct || 0) + 3 + Math.random() * 4);
+      this.setState({ pct });
+      if (pct < 100) { this.later(90, step); return; }
+      this.setState({ phase: 'verify' });
+      this.later(1000, () => {
+        this.setState({ phase: 'restart' });
+        this.later(1400, () => this.go('idle', { updated: true }));
+      });
+    };
+    this.later(120, step);
+  }
+  renderVals() {
+    const view = this.state.view || this.props.view || 'idle';
+    const version = this.props.update || '';
+    const at = this.state.at ?? STATIC[view] ?? 0;
+    const cleaned = view === 'cleaned';
+    const scanning = view === 'scanning';
+    const auto = view === 'auto';
+    const list = scanning ? CATS : auto ? AUTO : CLEAN;
+    const total = auto ? 18.3 : 58.2;
+    const freed = cleaned && !!this.state.emptied;
+    const from = Math.max(0, Math.min(at - 3, list.length - 6));
+    const rows = list.slice(from, from + Math.min(6, list.length)).map((c, k) => row(c[0], c[1], from + k, at, list));
+    const doneSum = list.slice(0, at).reduce((s, c) => s + c[1], 0);
+    const frac = scanning ? at / CATS.length : doneSum / total;
+    const pct = this.state.pct ?? 48;
+    const phase = this.state.phase || 'download';
+    const install = {
+      download: ['Downloading Sweep ' + (version || '1.0.2'), (pct / 100 * 6.5).toFixed(1) + ' of 6.5 MB'],
+      verify: ['Checking the signature', 'Release certificate D2F6B76F'],
+      restart: ['Restarting Sweep', '']
+    }[phase];
+    const quit = view === 'quit';
+    return {
+      version: version,
+      showHandoff: view === 'handoff',
+      showDisk: ['idle', 'handoff', 'installing', 'quit'].includes(view) || freed,
+      showUpdate: !!version && !this.state.updated && (view === 'idle' || view === 'handoff'),
+      showInstalling: view === 'installing',
+      showFacts: ['idle', 'installing', 'quit'].includes(view),
+      showActions: ['idle', 'handoff', 'installing'].includes(view),
+      showQuit: quit,
+      scanPanel: scanning || view === 'cleaning' || auto,
+      foundPanel: view === 'found' || view === 'confirm',
+      showFoundNotice: view === 'found',
+      foundActions: view === 'found',
+      showConfirm: view === 'confirm',
+      showCleaned: cleaned,
+      showTrashCard: cleaned && !freed,
+      cleanedBig: freed ? '58.2 GB freed' : '58.2 GB in the Trash',
+      cleanedSub: freed ? '286 items deleted · 41 s' : '286 items moved there · 38 s',
+      empty: () => this.setState({ emptied: true }),
+      showReviewNotice: cleaned,
+      scanActions: scanning,
+      cleaningActions: view === 'cleaning',
+      autoActions: auto,
+      cleanedActions: cleaned,
+      diskFree: freed ? '253 GB' : '195 GB',
+      diskPct: freed ? '45%' : '58%',
+      diskOffset: freed ? 152 : 116,
+      diskPill: freed ? '+58.2 GB freed' : 'All good',
+      panelTitle: scanning ? 'Smart Scan' : auto ? 'Weekly Quick Clean' : 'Cleaning',
+      panelMeta: scanning ? '0:' + String(4 + at * 2).padStart(2, '0') + ' · ' + at + ' of 14' : doneSum.toFixed(1) + ' of ' + total + ' GB',
+      ringOffset: (201 * (1 - frac)).toFixed(1),
+      ringPct: Math.round(frac * 100) + '%',
+      bigLabel: scanning ? 'Found so far' : 'Moved to the Trash',
+      bigValue: doneSum.toFixed(1) + ' GB',
+      currentPath: (list[Math.min(at, list.length - 1)] || ['', 0, ''])[2],
+      rows,
+      installLabel: install[0],
+      installDetail: install[1],
+      installBar: 'height:100%;border-radius:3px;background:linear-gradient(90deg,#4FE3C1,#8B7CFF);transition:width .2s ease-out;width:' + (phase === 'download' ? pct : 100) + '%',
+      powerStyle: 'width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;padding:0;'
+        + (quit ? 'background:rgba(255,138,150,.16);color:#FF8A96;border:1px solid rgba(255,138,150,.45)' : 'background:#1C2030;color:#A3A8BC;border:0'),
+      nextRun: this.state.skipped ? 'Sun 20 Dec, 10:00' : 'Sun 13 Dec, 10:00',
+      nextIn: this.state.skipped ? 'in 9 days' : 'in 2 days',
+      skipLabel: this.state.skipped ? 'Undo skip' : 'Skip this one',
+      skip: () => this.setState({ skipped: !this.state.skipped }),
+      askQuit: () => this.go('quit'),
+      cancel: () => this.go('idle'),
+      gotIt: () => this.go('idle'),
+      scan: () => this.run('scanning', CATS.length, 260, 'found'),
+      askClean: () => this.go('confirm'),
+      backToFound: () => this.go('found'),
+      clean: () => this.run('cleaning', CLEAN.length, 420, 'cleaned'),
+      install: () => this.install()
+    };
+  }
 }
 </script>
 </body>

@@ -9,7 +9,11 @@ approve.
 - **Results** sorts everything by category and risk. Nothing is deleted until you select it
   and confirm.
 - **Quick Clean** empties presets you pick, such as tool caches and DerivedData, in one
-  click, from the window, the menu bar or the global shortcut ⌘⌥K.
+  click, from the window, the menu bar or the global shortcut ⌘⌥K, or on its own once a
+  week, on the day and time you set in Settings.
+- **Menu bar** keeps Sweep running after you close the window or press ⌘Q. It shows free
+  space, when the next weekly Quick Clean runs, new versions, and a Smart Scan you can
+  start and clean from there. Quit Sweep completely with the power button in its panel.
 - **History** keeps track of what was cleaned and how much space came back.
 
 ## Install
@@ -178,7 +182,8 @@ Open). Each entry uses the same fields as the built-in catalog in
 
     build/Sweep.app/Contents/MacOS/Sweep --demo              # sample History
     build/Sweep.app/Contents/MacOS/Sweep --demo cleaning     # plays a fake cleanup
-    build/Sweep.app/Contents/MacOS/Sweep --demo menubar      # menu bar popover in a window
+    build/Sweep.app/Contents/MacOS/Sweep --demo menubar      # menu bar panel, kept open
+    build/Sweep.app/Contents/MacOS/Sweep --demo autoclean    # plays the weekly Quick Clean
 
 Demo mode keeps everything in memory. It never saves History and never deletes: any Clean
 or Quick Clean in this mode only plays the animation. The design boards it is compared
