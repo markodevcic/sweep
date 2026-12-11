@@ -2,11 +2,13 @@
 # Builds Sweep.app into ./build.
 #   ./scripts/build-app.sh            release build, ad-hoc signed
 #   SIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh
+#   SIGN_KEYCHAIN=<file> …            look the identity up in that keychain only
 #   ./scripts/build-app.sh --run      build and open the app
 #   RELEASE=1 ./scripts/build-app.sh  universal (Apple silicon + Intel), timestamped signature
 #
 # Tip: sign with a stable identity. Full Disk Access is tied to the signature,
 # so with ad-hoc signing macOS asks for it again after every rebuild.
+# Releases are built by scripts/make-dmg.sh, which signs with the release certificate.
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
@@ -19,6 +21,7 @@ APP="$ROOT/build/Sweep.app"
 CONFIG="${CONFIG:-release}"
 ARCHS=()
 SIGN_FLAGS=(--force --options runtime)
+[[ -n "${SIGN_KEYCHAIN:-}" ]] && SIGN_FLAGS+=(--keychain "$SIGN_KEYCHAIN")
 if [[ "${RELEASE:-}" == 1 ]]; then
   ARCHS=(--arch arm64 --arch x86_64)
   [[ "${SIGN_IDENTITY:--}" != "-" ]] && SIGN_FLAGS+=(--timestamp)

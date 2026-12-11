@@ -16,23 +16,44 @@ approve.
 
 1. Download the latest `Sweep-x.y.z.dmg` from [Releases](https://github.com/markodevcic/sweep/releases/latest).
 2. Open it and drag **Sweep** to **Applications**.
-3. Open Sweep and follow the first step: it asks for **Full Disk Access**, so it can see
-   caches in protected folders such as Mail, Safari and other apps' containers. Sweep opens
-   System Settings and shows its icon next to the list, so you only have to drag it in and
-   switch it on. Then restart Sweep when macOS asks.
+3. Open Sweep from Applications. The first time, macOS stops it and says it could not
+   verify that Sweep is free of malware, because Sweep isn't notarized by Apple (see
+   below). Click **Done**, open **System Settings › Privacy & Security**, scroll down to the
+   message about Sweep and click **Open Anyway**, then confirm with your password or
+   Touch ID. macOS asks only this once.
+4. Follow Sweep's first step: it asks for **Full Disk Access**, so it can see caches in
+   protected folders such as Mail, Safari and other apps' containers. Sweep opens System
+   Settings and shows its icon next to the list, so you only have to drag it in and switch
+   it on. Then restart Sweep when macOS asks.
 
-Requires macOS 14 Sonoma or later, on Apple silicon or Intel. Releases are signed with a
-Developer ID and notarized by Apple, so Sweep opens like any other downloaded app.
+Requires macOS 14 Sonoma or later, on Apple silicon or Intel.
+
+### Why macOS asks
+
+Apple notarizes only apps signed with a paid Apple Developer certificate. Sweep is signed
+with a certificate of its own instead, so macOS can't vouch for it and has you allow it
+once. If you'd rather use the terminal than step 3:
+
+    xattr -dr com.apple.quarantine /Applications/Sweep.app
+
+A genuine copy names the release certificate in its signature:
+
+    codesign -d -r- /Applications/Sweep.app
+    # designated => identifier "io.github.markodevcic.Sweep" and certificate leaf = H"d2f6b76f23800d4b1b476117daec685766db6391"
 
 ### Updates
 
 Sweep checks this repository's latest GitHub release at launch and then once a day. When
 there is a newer version it shows what's new and installs it with one click: it downloads
-the DMG, checks that the app inside is signed with the same Developer ID (team
-`WQ8M498RFW`) and is newer than the running one, replaces itself and restarts. Anything
-that fails the check is not installed. Turn automatic checks off, or check by hand, in
-Settings or with **Sweep › Check for Updates…**. The only thing sent is an anonymous
-request to the GitHub API.
+the DMG, checks that the app inside is signed with the release certificate and is newer
+than the running one, replaces itself and restarts. Anything that fails the check is not
+installed. Updates installed this way don't need Open Anyway, and Full Disk Access stays
+on. Turn automatic checks off, or check by hand, in Settings or with
+**Sweep › Check for Updates…**. The only thing sent is an anonymous request to the GitHub
+API.
+
+Sweep 1.0.0 was signed with a different certificate, so it can't install later versions
+itself. Download the latest one by hand once.
 
 ## What it looks at
 
@@ -85,43 +106,49 @@ or put the identity on the first line of `scripts/.sign-identity` (ignored by gi
     ./scripts/bump-version.sh 1.1.0   # sets the version, raises the build number
     ./scripts/make-dmg.sh
 
-This builds a universal app and packs it into `dist/Sweep-<version>.dmg`, with the
-version taken from `Resources/Info.plist`. The disk image window (background, icon layout)
-is made with [dmgbuild](https://github.com/dmgbuild/dmgbuild); install it once with
+This builds a universal app, signs it with the release certificate and packs it into
+`dist/Sweep-<version>.dmg`, with the version taken from `Resources/Info.plist`. The disk
+image window (background, icon layout, the Open Anyway note) is made with
+[dmgbuild](https://github.com/dmgbuild/dmgbuild); install it once with
 
     python3 -m venv .venv && .venv/bin/pip install dmgbuild
 
 Without it the script makes a plain disk image.
 
-A public release needs two things, both kept out of git:
+### The release certificate
 
-- **Signing**: a Developer ID Application certificate. Put its name or SHA-1 in
-  `RELEASE_IDENTITY` or on the first line of `scripts/.release-identity`.
-- **Notarization**: a notarytool keychain profile. Create it once (it asks for the Apple
-  ID's app-specific password) and put its name in `NOTARY_PROFILE` or
-  `scripts/.notary-profile`:
+Releases are signed with a self-signed certificate, made once with
 
-      xcrun notarytool store-credentials sweep-notary --apple-id <apple id> --team-id <team id>
+    ./scripts/make-release-key.sh
 
-With both, the script signs the app and the DMG, notarizes and staples them, and ends by
-printing Gatekeeper's verdict, which should be `accepted`. Without them it still makes a
-DMG for local testing, but macOS blocks it on other Macs and installed copies of Sweep
-won't accept it as an update.
+It goes into a keychain of its own, `~/Library/Keychains/sweep-release.keychain-db`, with
+no password, so builds sign without a prompt. The script also pins the certificate's SHA-1
+in `Resources/Info.plist` (`SweepUpdateCertificate`). Installed copies only take updates
+signed with this certificate, and macOS ties Full Disk Access to it, so:
 
-Then publish a GitHub release tagged `v<version>` with the DMG attached:
+- **Back up the keychain file** somewhere safe, such as a password manager. Without it,
+  people who have Sweep can't get updates from inside the app.
+- **Keep it private.** Anyone who has it can sign builds that Sweep accepts as updates.
+
+`make-dmg.sh` stops if the certificate in the keychain isn't the pinned one. Without the
+keychain it signs ad hoc, which is only good for testing on your own Mac.
+
+### Publishing
+
+Publish a GitHub release tagged `v<version>` with the DMG attached:
 
     gh release create v1.1.0 dist/Sweep-1.1.0.dmg --title "Sweep 1.1.0" --notes-file notes.md
 
 The release text is what the app shows under "What's new", so write it as a markdown list.
-Installed copies pick the release up within a day. Drafts and pre-releases are ignored.
+Add the Open Anyway step for people who install Sweep for the first time. Installed copies
+pick the release up within a day. Drafts and pre-releases are ignored.
 
 To try an update before publishing it, serve a JSON in the format of GitHub's
 `releases/latest` answer and start an older build with
 `Sweep.app/Contents/MacOS/Sweep -updateFeedURL http://127.0.0.1:<port>/latest.json`.
 
-The repository, team ID and signer name the updater trusts are in `Resources/Info.plist`
-(`SweepUpdateRepository`, `SweepUpdateTeamID`, `SweepUpdateSigner`). A fork that ships its
-own builds changes them there.
+A fork that ships its own builds runs `make-release-key.sh` and points
+`SweepUpdateRepository` in `Resources/Info.plist` at its own repository.
 
 ## Custom rules
 

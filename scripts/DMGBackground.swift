@@ -1,5 +1,6 @@
 // Draws the background of the Sweep disk image window (660 × 460 pt): a title, faint radar
-// rings behind the app, a gradient arrow and a drop target around Applications.
+// rings behind the app, a gradient arrow, a drop target around Applications and a note on
+// opening Sweep the first time, since it isn't notarized.
 // Icon centres must match scripts/dmg-settings.py.
 //
 // Finder draws file names in black on any picture background, even in Dark Mode. So the
@@ -128,8 +129,33 @@ func draw(_ s: String, _ f: NSFont, _ c: NSColor, centerX: CGFloat, top: CGFloat
 }
 draw("Drag Sweep into Applications", font("Space Grotesk", 22, 600), color(0xE8EAF2), centerX: W / 2, top: 34, kern: -0.3)
 draw("Then open it from your Applications folder.", font("Inter", 12.5, 400), color(0x8B90A5), centerX: W / 2, top: 66)
+
+// First launch: macOS stops apps that Apple hasn't notarized until they're allowed once.
+// Drawn like the app's own notices: a tinted panel, a symbol and two lines.
+let amber = color(0xF5B44C)
+let note = CGRect(x: 104, y: 328, width: 452, height: 52)
+let notePath = CGPath(roundedRect: note, cornerWidth: 12, cornerHeight: 12, transform: nil)
+ctx.setFillColor(color(0xF5B44C, 0.07).cgColor)
+ctx.addPath(notePath); ctx.fillPath()
+ctx.setStrokeColor(color(0xF5B44C, 0.28).cgColor)
+ctx.setLineWidth(1)
+ctx.addPath(notePath); ctx.strokePath()
+if let symbol = NSImage(systemSymbolName: "lock.shield", accessibilityDescription: nil)?
+    .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 17, weight: .medium)
+        .applying(NSImage.SymbolConfiguration(paletteColors: [amber]))) {
+    let s = symbol.size
+    symbol.draw(in: CGRect(x: note.minX + 26 - s.width / 2, y: note.midY - s.height / 2, width: s.width, height: s.height),
+                from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+}
+func line(_ s: String, _ f: NSFont, _ c: NSColor, x: CGFloat, top: CGFloat) {
+    (s as NSString).draw(at: CGPoint(x: x, y: top), withAttributes: [.font: f, .foregroundColor: c])
+}
+line("First launch: macOS says it can't verify Sweep.", font("Inter", 12, 600), color(0xE8EAF2), x: note.minX + 48, top: note.minY + 9)
+line("Click Done, then System Settings › Privacy & Security › Open Anyway.", font("Inter", 11.5, 400),
+     color(0xA3A8BC), x: note.minX + 48, top: note.minY + 27)
+
 draw("Nothing is deleted without your OK  ·  Free and open source, GPL-3.0",
-     font("Inter", 11, 400), color(0x6F7590), centerX: W / 2, top: 390)
+     font("Inter", 11, 400), color(0x6F7590), centerX: W / 2, top: 398)
 
 NSGraphicsContext.restoreGraphicsState()
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: out))

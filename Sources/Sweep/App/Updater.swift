@@ -47,7 +47,7 @@ enum AppVersion {
 
 enum UpdateError: LocalizedError {
     case rateLimited, http(Int), noDownload, badDownload, mount, noApp, signature
-    case notNewer(String), translocated, notWritable(String)
+    case notNewer(String), translocated, notWritable(String), blocked
 
     var errorDescription: String? {
         switch self {
@@ -57,16 +57,17 @@ enum UpdateError: LocalizedError {
         case .badDownload: "The download was incomplete. Try again."
         case .mount: "Couldn't open the downloaded disk image."
         case .noApp: "The disk image doesn't contain Sweep."
-        case .signature: "The download isn't signed by \(Updater.signer), so Sweep didn't install it. Your current version is untouched."
+        case .signature: "The download isn't signed with Sweep's release certificate, so Sweep didn't install it. Your current version is untouched."
         case .notNewer(let v): "The download is Sweep \(v), not a newer version, so Sweep didn't install it."
         case .translocated: "Sweep is running from a temporary location. Move it to Applications, open it from there and try again."
         case .notWritable(let dir): "Sweep can't write to \(dir). Download the update from GitHub instead."
+        case .blocked: "macOS stopped Sweep from replacing itself. Turn on Sweep in System Settings › Privacy & Security › App Management, then try again."
         }
     }
 }
 
 /// Checks GitHub for a newer release and installs it: download the disk image, check that
-/// it is signed by the same developer, swap the app bundle and restart.
+/// it is signed with the release certificate, swap the app bundle and restart.
 @MainActor
 @Observable
 final class Updater {
@@ -92,11 +93,15 @@ final class Updater {
     private var work: Task<Void, Never>?
     private var started = false
 
-    // MARK: Configuration (Info.plist, so a fork can point at its own repository and team)
+    // MARK: Configuration (Info.plist, so a fork can point at its own repository and certificate)
 
     nonisolated static var repository: String { plist("SweepUpdateRepository") ?? "markodevcic/sweep" }
-    nonisolated static var teamID: String { plist("SweepUpdateTeamID") ?? "WQ8M498RFW" }
-    nonisolated static var signer: String { plist("SweepUpdateSigner") ?? "FourSource d.o.o." }
+    /// SHA-1 of the certificate releases are signed with (scripts/make-release-key.sh).
+    nonisolated static var certificate: String? {
+        plist("SweepUpdateCertificate").map { $0.lowercased() }.flatMap {
+            $0.count == 40 && $0.allSatisfy(\.isHexDigit) ? $0 : nil
+        }
+    }
     static var releasesPage: URL { URL(string: "https://github.com/\(repository)/releases")! }
 
     /// `-updateFeedURL <url>` (or the same user default) points the check at another JSON
@@ -418,6 +423,9 @@ enum Installer {
             try fm.moveItem(at: s.destination, to: old)
         } catch {
             try? fm.removeItem(at: s.staged)
+            // The folder is writable (prepare checked), so a refusal here is macOS protecting
+            // the app bundle: App Management.
+            if (error as NSError).code == NSFileWriteNoPermissionError { throw UpdateError.blocked }
             throw UpdateError.notWritable(FS.pretty(s.destination.deletingLastPathComponent().path))
         }
         do {
@@ -431,17 +439,16 @@ enum Installer {
         LSRegisterURL(s.destination as CFURL, true)
     }
 
-    /// Developer ID Application signature from the expected team, for this bundle ID.
+    /// A valid signature for this bundle ID, made with the release certificate pinned in
+    /// Info.plist. The same requirement macOS uses for Full Disk Access, so permissions carry over.
     static func verify(_ app: URL) throws {
         var code: SecStaticCode?
-        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else {
+        guard let certificate = Updater.certificate,
+              SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code else {
             throw UpdateError.signature
         }
         let id = Bundle.main.bundleIdentifier ?? "io.github.markodevcic.Sweep"
-        let text = "anchor apple generic and identifier \"\(id)\""
-            + " and certificate 1[field.1.2.840.113635.100.6.2.6] exists"
-            + " and certificate leaf[field.1.2.840.113635.100.6.1.13] exists"
-            + " and certificate leaf[subject.OU] = \"\(Updater.teamID)\""
+        let text = "identifier \"\(id)\" and certificate leaf = H\"\(certificate)\""
         var requirement: SecRequirement?
         guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess, let requirement else {
             throw UpdateError.signature

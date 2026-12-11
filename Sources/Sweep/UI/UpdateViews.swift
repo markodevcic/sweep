@@ -80,7 +80,7 @@ private struct UpdatePanel: View {
                     GradientButton(title: "Try again", padding: 20) { updater.install() }
                 }
             } else {
-                Notice(symbol: "checkmark.shield", color: Theme.mint, text: "Signed by \(Updater.signer) · checked before Sweep replaces itself.")
+                Notice(symbol: "checkmark.shield", color: Theme.mint, text: "Signed with Sweep's release certificate · checked before Sweep replaces itself.")
                 HStack(spacing: 10) {
                     Button { updater.skip() } label: {
                         Text("Skip this version").font(Theme.ui(13, .medium)).foregroundStyle(Theme.muted)
@@ -128,7 +128,7 @@ private struct UpdatePanel: View {
         case .downloading:
             ("Downloading Sweep \(release.version)",
              String(format: "%.1f of %.1f MB", Double(updater.received) / 1e6, Double(max(updater.expected, updater.received)) / 1e6))
-        case .verifying: ("Checking the signature", "\(Updater.signer) · \(Updater.teamID)")
+        case .verifying: ("Checking the signature", "Release certificate " + (Updater.certificate?.prefix(8).uppercased() ?? ""))
         case .installing: ("Replacing Sweep in \(Bundle.main.bundleURL.deletingLastPathComponent().lastPathComponent)", "")
         default: ("Restarting Sweep", "")
         }

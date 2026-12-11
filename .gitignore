@@ -5,6 +5,4 @@ build/
 *.xcodeproj/xcuserdata/
 scripts/.sign-identity
 dist/
-scripts/.release-identity
-scripts/.notary-profile
 .venv/
