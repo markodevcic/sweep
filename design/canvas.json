@@ -174,6 +174,42 @@
       "h": 660,
       "title": "11b · Weekly Quick Clean, on its own",
       "radius": 12
+    },
+    "MenuBarQuick.dc.html": {
+      "x": 0,
+      "y": 5340,
+      "w": 2380,
+      "h": 660,
+      "title": "11c · Quick Clean in the menu bar",
+      "radius": 12,
+      "is_interactive": true
+    },
+    "QuickClean.dc.html": {
+      "x": 0,
+      "y": 6400,
+      "w": 1200,
+      "h": 780,
+      "title": "12 · Quick Clean page: presets, weekly run, one button",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "QuickCleanRun.dc.html": {
+      "x": 1280,
+      "y": 6400,
+      "w": 1200,
+      "h": 780,
+      "title": "12a · Quick Clean running: finds per preset, then cleans",
+      "is_interactive": true,
+      "radius": 12
+    },
+    "QuickCleanDone.dc.html": {
+      "x": 2560,
+      "y": 6400,
+      "w": 1200,
+      "h": 780,
+      "title": "12b · Quick Clean done: what went, Free in one click",
+      "is_interactive": true,
+      "radius": 12
     }
   },
   "order": [
@@ -195,7 +231,11 @@
     "UpdatePanel.dc.html",
     "MenuBarStates.dc.html",
     "MenuBarScan.dc.html",
-    "MenuBarAuto.dc.html"
+    "MenuBarAuto.dc.html",
+    "MenuBarQuick.dc.html",
+    "QuickClean.dc.html",
+    "QuickCleanRun.dc.html",
+    "QuickCleanDone.dc.html"
   ],
   "notes": {
     "row1": {
@@ -232,6 +272,13 @@
       "text": "Menu bar: keeps running after ⌘Q, cleans every week and updates on its own",
       "kind": "title1",
       "maxW": 4960
+    },
+    "row6": {
+      "x": 0,
+      "y": 6100,
+      "text": "Quick Clean: its own page in the sidebar, like Smart Scan",
+      "kind": "title1",
+      "maxW": 3760
     }
   },
   "designSystems": []

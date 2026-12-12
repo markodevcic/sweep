@@ -130,10 +130,10 @@ struct QuickCleanCard: View {
                         .font(Theme.ui(11)).foregroundStyle(Theme.muted)
                 }
                 Spacer()
-                Button("Edit presets") { state.screen = .settings }
+                Button("Presets and schedule") { state.screen = .quickClean }
                     .buttonStyle(.plain).font(Theme.ui(12)).foregroundStyle(Theme.mint)
                 GradientButton(title: "Quick Clean · " + (state.quickEstimate.map(Fmt.gb) ?? "…"), height: 36, radius: 9, padding: 16) {
-                    state.quickClean()
+                    state.quickCleanInWindow()
                 }
                 .disabled(state.quickPresets.isEmpty)
                 .opacity(state.quickPresets.isEmpty ? 0.5 : 1)

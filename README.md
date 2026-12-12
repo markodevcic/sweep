@@ -8,12 +8,14 @@ approve.
   read-only.
 - **Results** sorts everything by category and risk. Nothing is deleted until you select it
   and confirm.
-- **Quick Clean** empties presets you pick, such as tool caches and DerivedData, in one
-  click, from the window, the menu bar or the global shortcut ⌘⌥K, or on its own once a
-  week, on the day and time you set in Settings.
+- **Quick Clean** has its own page in the sidebar, next to Smart Scan. Tick presets such
+  as tool caches and DerivedData, and it takes only their Safe items in one click, from
+  that page, the menu bar or the global shortcut ⌘⌥K. It can also run on its own once a
+  week, on the day and time you set on the same page.
 - **Menu bar** keeps Sweep running after you close the window or press ⌘Q. It shows free
-  space, when the next weekly Quick Clean runs, new versions, and a Smart Scan you can
-  start and clean from there. Quit Sweep completely with the power button in its panel.
+  space, when the next weekly Quick Clean runs and new versions. Quick Clean, its presets
+  and Smart Scan run right in its panel, and so does ⌘⌥K; only the buttons marked ↗ open
+  the window. Quit Sweep completely with the power button in its panel.
 - **History** keeps track of what was cleaned and how much space came back.
 
 ## Install

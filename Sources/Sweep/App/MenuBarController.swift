@@ -43,6 +43,11 @@ final class MenuBarController: NSObject {
         panel.onEscape = { [weak self] in self?.close() }
 
         state.openMain = { [weak self] screen in self?.openMain(screen) }
+        state.showMenu = { [weak self] in
+            guard let self, self.item?.isVisible == true, self.item?.button?.window != nil else { return false }
+            self.show()
+            return true
+        }
 
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.target = self
@@ -117,10 +122,11 @@ final class MenuBarController: NSObject {
         if let g = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] _ in
             Task { @MainActor in self?.close() }
         }) { monitors.append(g) }
-        // So does a click in one of Sweep's windows, except the panel and the status item.
+        // So does a click in Sweep's window. Not one in a menu the panel opened, like the day
+        // and time pickers for the weekly run.
         if let l = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown], handler: { [weak self] e in
             guard let self else { return e }
-            if e.window !== self.panel && e.window !== self.item?.button?.window { self.close() }
+            if let w = e.window, w !== self.panel, w !== self.item?.button?.window, w.canBecomeMain { self.close() }
             return e
         }) { monitors.append(l) }
     }

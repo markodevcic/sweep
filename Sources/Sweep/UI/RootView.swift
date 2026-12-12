@@ -14,6 +14,7 @@ struct RootView: View {
                         switch state.screen {
                         case .overview: OverviewView()
                         case .scan: ScanView()
+                        case .quickClean: QuickCleanView()
                         case .results: ResultsView()
                         case .history: HistoryView()
                         case .settings: SettingsView()
@@ -51,6 +52,7 @@ struct SidebarView: View {
     private let nav: [(Screen, String, String)] = [
         (.overview, "Overview", "chart.pie"),
         (.scan, "Smart Scan", "magnifyingglass"),
+        (.quickClean, "Quick Clean", "bolt"),
         (.results, "Results", "list.bullet"),
         (.history, "History", "clock.arrow.circlepath"),
         (.settings, "Settings", "slider.horizontal.3")
@@ -94,7 +96,11 @@ struct SidebarView: View {
         state.screen == s || (s == .results && state.screen == .cleaning)
     }
 
-    private func badge(for s: Screen) -> String? { nil }
+    /// While a Quick Clean runs, its row shows how far it got, so it can be found from any page.
+    private func badge(for s: Screen) -> String? {
+        guard s == .quickClean, state.screen != .quickClean, let run = state.lastQuickRun, run.phase != .done else { return nil }
+        return run.phase == .preparing ? "\(run.presetsDone)/\(run.presets.count)" : "\(Int(run.progress * 100))%"
+    }
 }
 
 private struct NavRow: View {

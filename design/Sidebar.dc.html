@@ -31,7 +31,7 @@ body{margin:0}
     <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -0.2px">Sweep</span>
   </div>
   <nav style="display: flex; flex-direction: column; gap: 2px">
-    <sc-for list="{{items}}" as="item" hint-placeholder-count="5">
+    <sc-for list="{{items}}" as="item" hint-placeholder-count="6">
       <a href="{{item.href}}" style="{{item.style}}">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{item.d}}"></path></svg>
         <span>{{item.label}}</span>
@@ -55,14 +55,15 @@ body{margin:0}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["overview","scan","results","history","settings"],"default":"overview"},"diskFree":{"editor":"text","default":"3.4 GB"},"diskUsedPct":{"editor":"range","min":0,"max":100,"default":99},"update":{"editor":"text","default":""},"$preview":{"width":216,"height":780}}'>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","options":["overview","scan","quick","results","history","settings"],"default":"overview"},"diskFree":{"editor":"text","default":"3.4 GB"},"diskUsedPct":{"editor":"range","min":0,"max":100,"default":99},"update":{"editor":"text","default":""},"$preview":{"width":216,"height":780}}'>
 class Component extends DCLogic {
   renderVals() {
     const active = this.props.active ?? 'overview';
     const pct = this.props.diskUsedPct ?? 99;
     const nav = [
       { id: 'overview', label: 'Overview', href: 'Main.dc.html', d: 'M3 12a9 9 0 1 0 9-9v9z M12 3a9 9 0 0 1 9 9h-9' },
-      { id: 'scan', label: 'Smart Scan', href: 'Scanning.dc.html', d: 'M21 21l-4.3-4.3 M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z' },
+      { id: 'scan', label: 'Smart Scan', href: 'ScanReady.dc.html', d: 'M21 21l-4.3-4.3 M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z' },
+      { id: 'quick', label: 'Quick Clean', href: 'QuickClean.dc.html', d: 'M13 2L4 14h7l-1 8 9-12h-7z' },
       { id: 'results', label: 'Results', href: 'Results.dc.html', d: 'M4 6h16 M4 12h16 M4 18h10' },
       { id: 'history', label: 'History', href: 'History.dc.html', d: 'M3 12a9 9 0 1 0 3-6.7L3 8 M3 3v5h5 M12 7v5l3 2' },
       { id: 'settings', label: 'Settings', href: 'Settings.dc.html', d: 'M4 7h10 M18 7h2 M4 17h4 M12 17h8 M16 5v4 M10 15v4' }

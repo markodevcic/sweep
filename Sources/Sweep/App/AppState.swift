@@ -4,7 +4,7 @@ import Foundation
 import Observation
 
 enum Screen: Hashable {
-    case overview, scan, results, history, settings, cleaning
+    case overview, scan, quickClean, results, history, settings, cleaning
 }
 
 enum CategoryStatus { case queued, running, done }
@@ -20,8 +20,9 @@ struct UsageRow: Identifiable, Equatable {
 final class CleaningRun {
     enum Phase { case preparing, cleaning, done }
     enum Status: Equatable { case pending, running, ok, failed(String), partial(String) }
-    /// Where the clean was started: the window, the menu bar, or the weekly schedule.
-    enum Origin { case app, menu, schedule }
+    /// Where the clean was started: the window, Clean safe items in the menu bar, Quick Clean
+    /// in the menu bar, or the weekly schedule.
+    enum Origin { case app, menu, quick, schedule }
 
     var phase: Phase
     var items: [CleanupItem]
@@ -44,6 +45,11 @@ final class CleaningRun {
     var stopRequested = false
     /// Items left alone because their app was open: item title and app name.
     var skippedForApps: [(item: String, app: String)] = []
+    /// Quick Clean in the menu bar looks in one preset after another: which ones, what each
+    /// holds, and how many are done.
+    var presets: [Preset] = []
+    var presetFound: [Preset: Int64] = [:]
+    var presetsDone = 0
 
     init(phase: Phase, items: [CleanupItem], mode: DeleteMode, scope: String, freeBefore: Int64) {
         self.phase = phase
@@ -64,7 +70,7 @@ final class CleaningRun {
 }
 
 /// What the menu bar panel shows besides its home view.
-enum MenuPanel: Equatable { case home, handoff, quit, scan, confirmClean, result }
+enum MenuPanel: Equatable { case home, handoff, quit, presets, scan, confirmClean, result }
 
 @MainActor
 @Observable
@@ -111,6 +117,8 @@ final class AppState {
     var menuVisible = false
     /// Opens the main window, optionally on a screen. Set by the menu bar controller.
     @ObservationIgnored var openMain: (Screen?) -> Void = { _ in }
+    /// Drops the menu bar panel down. False when there is no menu bar icon to hang it from.
+    @ObservationIgnored var showMenu: () -> Bool = { false }
     /// Captured from the main window, so the window can be opened again after it was closed.
     @ObservationIgnored var openWindowAction: OpenWindowAction?
     private var scanFromMenu = false
@@ -137,6 +145,9 @@ final class AppState {
     }
     /// The last weekly run, for the notification's actions.
     var lastAutoRun: CleaningRun?
+    /// The last Quick Clean started from the window or the menu bar. Its page shows it until
+    /// Done there sends the page back to the presets.
+    var lastQuickRun: CleaningRun?
     @ObservationIgnored var autoTimer: Timer?
 
     private var timer: Timer?
@@ -185,7 +196,7 @@ final class AppState {
     /// Questions don't stay open once the panel closes; scans and results do.
     func menuClosed() {
         switch menuPanel {
-        case .quit, .handoff: menuPanel = .home
+        case .quit, .handoff, .presets: menuPanel = .home
         case .confirmClean: menuPanel = .scan
         default: break
         }
@@ -355,24 +366,77 @@ final class AppState {
         Task { await execute(run, quitApps: true) }
     }
 
-    func quickClean() {
-        guard cleaning?.phase != .cleaning, cleaning?.phase != .preparing, !quickPresets.isEmpty else { return }
-        if Demo.enabled { Demo.playCleaning(in: self); return }
-        let presets = quickPresets
+    /// No clean is running, so a Quick Clean can start.
+    private var canStartClean: Bool { cleaning.map { $0.phase == .done } ?? true }
+
+    /// Quick Clean on its own page in the window, from that page or Overview.
+    func quickCleanInWindow() {
+        screen = .quickClean
+        guard canStartClean, !quickPresets.isEmpty else { return }
+        runQuickClean()
+    }
+
+    /// Quick Clean in the menu bar panel, from its button or ⌥⌘K. With no preset picked, the
+    /// presets open instead.
+    func quickCleanInMenu() {
+        guard canStartClean else { return }
+        guard !quickPresets.isEmpty else { menuPanel = .presets; return }
+        menuPanel = .result
+        runQuickClean()
+    }
+
+    /// ⌥⌘K and Clean › Quick Clean: the panel drops down and Quick Clean runs there. Without
+    /// the menu bar icon, it runs on its page in the window.
+    func quickCleanFromShortcut() {
+        if showMenu() {
+            quickCleanInMenu()
+        } else {
+            quickCleanInWindow()
+            openMain(.quickClean)
+        }
+    }
+
+    /// The one Quick Clean, wherever it was started. It looks in one preset after another, then
+    /// takes the Safe items it found, like the weekly run: to the Trash, or deleted if Settings
+    /// say so. The window's page and the menu bar both follow it.
+    private func runQuickClean() {
+        let presets = Preset.allCases.filter(quickPresets.contains)
+        if Demo.enabled { Demo.playQuickClean(in: self, presets: presets); return }
         let run = CleaningRun(phase: .preparing, items: [], mode: deleteMode,
-                              scope: "Quick Clean · " + Preset.allCases.filter(presets.contains).map(\.title).joined(separator: ", "),
+                              scope: "Quick Clean · " + presets.map(\.title).joined(separator: ", "),
                               freeBefore: Disk.info().free)
+        run.origin = .quick
+        run.presets = presets
         cleaning = run
-        screen = .cleaning
-        NSApp.activate(ignoringOtherApps: true)
+        lastQuickRun = run
         Task {
-            let found = await ScanEngine.run(settings: Prefs.scanSettings(), onlyPresets: presets,
-                                             onPath: { p in run.current = p }, onCategoryStart: { _ in }, onItems: { _, _, _ in })
+            var found: [CleanupItem] = []
+            for p in presets {
+                if run.stopRequested { break }
+                let items = await ScanEngine.run(settings: Prefs.scanSettings(), onlyPresets: [p],
+                                                 onPath: { path in run.current = path }, onCategoryStart: { _ in }, onItems: { _, _, _ in })
+                let taken = items.filter(Self.quickCleanTakes)
+                run.presetFound[p] = taken.reduce(0) { $0 + $1.size }
+                run.presetsDone += 1
+                found += taken
+            }
+            if run.stopRequested {
+                quickStoppedEarly(run)
+                return
+            }
             run.items = found.sorted { $0.size > $1.size }
-            run.statuses = found.map { _ in .pending }
+            run.statuses = run.items.map { _ in .pending }
             run.phase = .cleaning
             await execute(run, quitApps: Prefs.quitAppsWithoutAsking)
         }
+    }
+
+    /// Stopped while it was still looking: nothing was cleaned, so both places go back to the start.
+    func quickStoppedEarly(_ run: CleaningRun) {
+        run.phase = .done
+        run.finished = Date()
+        if menuPanel == .result { menuPanel = .home }
+        if lastQuickRun === run { lastQuickRun = nil }
     }
 
     /// Safe items from the last scan, cleaned from the menu bar after the user confirmed there.
@@ -401,7 +465,7 @@ final class AppState {
             refreshDisk()
             refreshTrashSize()
             run.freeAfter = disk.free
-            if run.origin == .schedule && !menuVisible {
+            if (run.origin == .schedule || run.origin == .quick) && !menuVisible {
                 Notifier.post("Freed \(Fmt.gb(run.trashedBytes))", "\(Fmt.gb(disk.free)) free now.")
             }
         }
@@ -466,8 +530,11 @@ final class AppState {
                 Notifier.post(run.waitingInTrash ? "Moved \(Fmt.gb(run.cleaned)) to the Trash" : "Cleaned \(Fmt.gb(run.cleaned))",
                               run.waitingInTrash ? "Free the space from the menu bar." : "\(Fmt.gb(run.freeAfter)) free now.")
             }
+        case .quick:
+            // Not while someone is watching it, in the panel or on its page.
+            if !menuVisible && !(NSApp.isActive && screen == .quickClean) { notifyQuickClean(run) }
         case .schedule:
-            notifyWeekly(run)
+            notifyQuickClean(run)
         }
     }
 

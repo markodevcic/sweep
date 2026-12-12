@@ -81,70 +81,34 @@ struct SettingsView: View {
         }
     }
 
+    /// Presets and the weekly run live on Quick Clean's own page; this only points there.
     private var presets: some View {
-        let total = state.quickEstimate
-        return SettingsCard {
-            cardHeader("Quick Clean presets", "Run from Overview, the menu bar, with ⌥⌘K or every week") {
-                Text(total.map(Fmt.gb) ?? "…").font(Theme.number(15)).contentTransition(.numericText())
-            }
-            WrapLayout(spacing: 6) {
-                ForEach(Preset.allCases) { p in
-                    let on = state.quickPresets.contains(p)
-                    Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
-                            if on { state.quickPresets.remove(p) } else { state.quickPresets.insert(p) }
-                        }
-                    } label: {
-                        Text(p.title + (state.presetSize(p).flatMap { $0 > 0 ? " · " + Fmt.gb($0) : nil } ?? ""))
-                            .font(Theme.ui(12, .medium))
-                            .foregroundStyle(on ? Theme.text : Theme.muted)
-                            .padding(.horizontal, 11).frame(height: 28)
-                            .background(RoundedRectangle(cornerRadius: 8).fill(on
-                                ? AnyShapeStyle(LinearGradient(colors: [Theme.mint.opacity(0.14), Theme.violet.opacity(0.10)], startPoint: .leading, endPoint: .trailing))
-                                : AnyShapeStyle(Color.clear)))
-                            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? Theme.mint.opacity(0.45) : Color(hex: 0x2A2F42)))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+        let picked = state.quickPresets.count
+        let when = state.autoClean
+            ? "every \(WeeklySchedule.dayName(state.schedule.weekday)) at \(WeeklySchedule.timeLabel(state.schedule.minutes))"
+            : "weekly run off"
+        return Button { state.screen = .quickClean } label: {
+            HStack(spacing: 12) {
+                IconBox(symbol: "bolt", color: Theme.mint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Quick Clean").font(Theme.ui(13, .semibold))
+                    Text("\(picked) preset\(picked == 1 ? "" : "s") · \(when). Presets and the weekly run live on its own page.")
+                        .font(Theme.ui(11)).foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
+                Spacer(minLength: 8)
+                HStack(spacing: 4) {
+                    Text("Open Quick Clean")
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .bold))
+                }
+                .font(Theme.ui(12, .semibold)).foregroundStyle(Theme.mint)
             }
-            weeklyRow
+            .padding(16)
+            .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border))
+            .contentShape(Rectangle())
         }
-    }
-
-    /// The weekly Quick Clean: day, time and a switch.
-    private var weeklyRow: some View {
-        @Bindable var state = state
-        let next = state.nextAutoClean
-        let sub: String = !state.autoClean ? "Off · runs only when you start it"
-            : state.quickPresets.isEmpty ? "Pick at least one preset above"
-            : "Next: " + (next.map(Fmt.slot) ?? "—") + (state.deleteMode == .trash ? " · to the Trash" : " · deleted")
-        return HStack(spacing: 6) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Run every week").font(Theme.ui(13, .medium))
-                Text(sub).font(Theme.ui(11))
-                    .foregroundStyle(!state.autoClean ? Theme.muted : state.quickPresets.isEmpty ? Theme.amber : Theme.riskColor(.safe))
-            }
-            Spacer(minLength: 6)
-            if state.autoClean {
-                PickerPill(label: WeeklySchedule.dayName(state.schedule.weekday), help: "Day") {
-                    ForEach(WeeklySchedule.weekdays, id: \.self) { d in
-                        Button(WeeklySchedule.dayName(d)) { state.schedule.weekday = d }
-                    }
-                }
-                Text("at").font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
-                PickerPill(label: WeeklySchedule.timeLabel(state.schedule.minutes), help: "Time") {
-                    ForEach(WeeklySchedule.times, id: \.self) { m in
-                        Button(WeeklySchedule.timeLabel(m)) { state.schedule.minutes = m }
-                    }
-                }
-            }
-            GradientSwitch(on: $state.autoClean).padding(.leading, 6)
-                .help("Run Quick Clean every week")
-        }
-        .padding(.top, 12)
-        .overlay(alignment: .top) { Rectangle().fill(Color(hex: 0x1F2334)).frame(height: 1) }
-        .padding(.top, 2)
+        .buttonStyle(.plain)
     }
 
     private var fullDiskAccess: some View {
@@ -314,32 +278,6 @@ private struct SettingsCard<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border))
-    }
-}
-
-/// A dark pill that opens a menu, for the weekly Quick Clean's day and time.
-private struct PickerPill<Items: View>: View {
-    var label: String
-    var help: String
-    @ViewBuilder var items: Items
-
-    var body: some View {
-        Menu { items } label: {
-            HStack(spacing: 5) {
-                Text(label).font(Theme.ui(12, .semibold)).monospacedDigit()
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.muted)
-            }
-            .foregroundStyle(Theme.text)
-            .padding(.horizontal, 9).frame(height: 28)
-            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.field))
-            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x2A2F42)))
-            .contentShape(Rectangle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help(help)
     }
 }
 

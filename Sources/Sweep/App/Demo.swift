@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Design-check mode: `Sweep.app/Contents/MacOS/Sweep --demo [cleaning|menubar|autoclean]`.
 /// Fills History with sample entries and can play a simulated cleanup. `menubar` opens the menu
-/// bar panel and keeps it open; `autoclean` plays a weekly Quick Clean in it.
+/// bar panel and keeps it open; `autoclean` plays a weekly Quick Clean in it. Quick Clean in
+/// the panel plays a sample run too.
 /// Everything stays in memory: nothing is saved and no file is touched.
 enum Demo {
     static let enabled = CommandLine.arguments.contains("--demo")
@@ -56,21 +57,71 @@ enum Demo {
         run.origin = origin
         state.cleaning = run
         if origin == .schedule { state.lastAutoRun = run }
+        Task { @MainActor in await play(run, in: state, step: step) }
+    }
+
+    /// Quick Clean in the menu bar, faked: it "finds" sample items one preset after another,
+    /// then plays the clean. Nothing is read or touched.
+    @MainActor
+    static func playQuickClean(in state: AppState, presets: [Preset]) {
+        let rows: [(String, CategoryID, Double, Preset, String)] = [
+            ("shop-app / build", .projects, 3.1, .buildFolders, "~/Projects/shop-app/build"),
+            ("Gradle caches", .devTools, 2.4, .toolCaches, "~/.gradle/caches/modules-2"),
+            ("Xcode DerivedData", .xcode, 0.9, .derivedData, "~/Library/Developer/Xcode/DerivedData"),
+            ("Dart pub cache", .devTools, 0.6, .toolCaches, "~/.pub-cache/hosted"),
+            ("SwiftPM cache", .devTools, 0.6, .toolCaches, "~/Library/Caches/org.swift.swiftpm"),
+            ("api / .build", .projects, 0.4, .buildFolders, "~/Projects/api/.build"),
+            ("shop-web / .dart_tool", .projects, 0.4, .buildFolders, "~/Projects/shop-web/.dart_tool"),
+            ("Homebrew downloads", .devTools, 0.2, .toolCaches, "~/Library/Caches/Homebrew/downloads"),
+            ("Spotify cache", .appCaches, 6.1, .appCaches, "~/Library/Caches/com.spotify.client"),
+            ("Chrome cache", .appCaches, 2.3, .appCaches, "~/Library/Caches/Google/Chrome"),
+            ("Logs", .trashLogs, 0.04, .logsTrash, "~/Library/Logs"),
+        ]
+        let items = rows.enumerated().filter { presets.contains($0.element.3) }.map { i, r in
+            CleanupItem(id: "quick\(i)", category: r.1, title: r.0, note: "", location: r.4, size: Int64(r.2 * gb),
+                        risk: .safe, preset: r.3, action: .paths([]))
+        }.sorted { $0.size > $1.size }
+        let run = CleaningRun(phase: .preparing, items: [], mode: state.deleteMode, scope: "Demo", freeBefore: state.disk.free)
+        run.origin = .quick
+        run.presets = presets
+        state.cleaning = run
+        state.lastQuickRun = run
         Task { @MainActor in
-            run.started = Date()
-            for (i, item) in given.enumerated() {
+            for p in presets {
                 if run.stopRequested { break }
-                run.statuses[i] = .running
-                run.current = item.title
-                try? await Task.sleep(for: .milliseconds(step))
-                run.statuses[i] = .ok
-                run.cleaned += item.size
-                if run.mode == .trash { run.trashedBytes += item.size }
+                run.current = rows.first { $0.3 == p }?.4 ?? "~/Library/Caches"
+                try? await Task.sleep(for: .milliseconds(900))
+                run.presetFound[p] = items.filter { $0.preset == p }.reduce(0) { $0 + $1.size }
+                run.presetsDone += 1
             }
-            run.phase = .done
-            run.finished = Date()
-            run.freeAfter = run.mode == .trash ? run.freeBefore : run.freeBefore + run.cleaned
-            if origin == .schedule { state.notifyWeekly(run) }
+            if run.stopRequested {
+                state.quickStoppedEarly(run)
+                return
+            }
+            run.items = items
+            run.statuses = items.map { _ in .pending }
+            run.phase = .cleaning
+            await play(run, in: state, step: 600)
+        }
+    }
+
+    @MainActor
+    private static func play(_ run: CleaningRun, in state: AppState, step: Int) async {
+        run.started = Date()
+        for (i, item) in run.items.enumerated() {
+            if run.stopRequested { break }
+            run.statuses[i] = .running
+            run.current = item.title
+            try? await Task.sleep(for: .milliseconds(step))
+            run.statuses[i] = .ok
+            run.cleaned += item.size
+            if run.mode == .trash { run.trashedBytes += item.size }
+        }
+        run.phase = .done
+        run.finished = Date()
+        run.freeAfter = run.mode == .trash ? run.freeBefore : run.freeBefore + run.cleaned
+        if run.origin == .schedule || (run.origin == .quick && !state.menuVisible && !(NSApp.isActive && state.screen == .quickClean)) {
+            state.notifyQuickClean(run)
         }
     }
 

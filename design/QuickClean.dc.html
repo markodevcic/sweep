@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Quick Clean</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}70%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(79,227,193,.4),0 8px 30px rgba(79,227,193,.2)}50%{box-shadow:0 0 0 8px rgba(79,227,193,0),0 8px 36px rgba(139,124,255,.3)}}
+@keyframes bolt{0%,100%{transform:rotate(0)}20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(0)}}
+</style>
+</helmet>
+<div style="width: 1200px; height: 780px; display: flex; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; overflow: hidden; border-radius: 12px">
+  <dc-import name="Sidebar" active="quick" disk-free="3.4 GB" disk-used-pct="{{ 99 }}" hint-size="216px,780px"></dc-import>
+  <main style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+    <header style="height: 56px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid #1A1E2A">
+      <div style="display: flex; align-items: baseline; gap: 10px">
+        <h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 18px; font-weight: 600">Quick Clean</h1>
+        <span style="{{metaStyle}}">{{meta}}</span>
+      </div>
+      <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{stop}}" style="height: 30px; padding: 0 12px; border-radius: 8px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">Stop</button>
+      </sc-if>
+      <sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+        <button type="button" onClick="{{run}}" style="height: 30px; padding: 0 12px; display: flex; align-items: center; gap: 6px; border-radius: 8px; border: 1px solid #2A2F42; background: transparent; color: #E8EAF2; font-size: 12px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg>
+          Run again
+        </button>
+      </sc-if>
+    </header>
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 16px; padding: 20px 24px 24px">
+
+      <section style="position: relative; background: radial-gradient(80% 70% at 50% 40%, #171A33 0%, #10121A 75%); border: 1px solid #232738; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; overflow: hidden">
+
+        <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+          <div style="position: relative; width: 260px; height: 260px">
+            <svg width="260" height="260" viewBox="0 0 300 300" aria-hidden="true">
+              <defs><linearGradient id="qcCore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+              <circle cx="150" cy="150" r="140" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+              <circle cx="150" cy="150" r="105" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+              <circle cx="150" cy="150" r="70" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+              <circle cx="150" cy="150" r="42" fill="none" stroke="#4FE3C1" stroke-width="1.5">
+                <animate attributeName="r" values="42;140" dur="3.2s" repeatCount="indefinite"></animate>
+                <animate attributeName="opacity" values=".55;0" dur="3.2s" repeatCount="indefinite"></animate>
+              </circle>
+              <circle cx="150" cy="150" r="42" fill="none" stroke="#8B7CFF" stroke-width="1.5">
+                <animate attributeName="r" values="42;140" dur="3.2s" begin="1.6s" repeatCount="indefinite"></animate>
+                <animate attributeName="opacity" values=".45;0" dur="3.2s" begin="1.6s" repeatCount="indefinite"></animate>
+              </circle>
+              <circle cx="150" cy="150" r="42" fill="url(#qcCore)"></circle>
+            </svg>
+            <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #0B0C12"><svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="animation: bolt 3s ease-in-out infinite"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg></div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center">
+            <span style="font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #8B90A5">Quick Clean</span>
+            <h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.5px">{{readyTitle}}</h2>
+            <p style="margin: 0; max-width: 330px; font-size: 13px; line-height: 19px; color: #8B90A5">Takes only Safe items from the presets you tick: caches and build output your tools rebuild on their own. All of it goes to the Trash first.</p>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+            <button type="button" onClick="{{run}}" style="{{runStyle}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z"></path></svg>
+              {{runLabel}}
+            </button>
+            <span style="font-size: 12px; color: #8B90A5; display: flex; align-items: center; gap: 6px"><kbd style="font-family: Inter, sans-serif; font-size: 11px; color: #C9CDDC; padding: 1px 6px; border: 1px solid #2A2F42; border-radius: 5px; background: #141722">⌥⌘K</kbd>from anywhere · Last run Sunday, 8.6 GB</span>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{running}}" hint-placeholder-val="{{ false }}">
+          <div style="position: relative; width: 260px; height: 260px">
+            <svg width="260" height="260" viewBox="0 0 260 260" aria-hidden="true">
+              <defs><linearGradient id="qcArc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+              <circle cx="130" cy="130" r="128" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+              <circle cx="130" cy="130" r="108" fill="none" stroke="#1E2231" stroke-width="14"></circle>
+              <circle cx="130" cy="130" r="108" fill="none" stroke="url(#qcArc)" stroke-width="14" stroke-linecap="round" stroke-dasharray="678.6" stroke-dashoffset="{{ringOffset}}" transform="rotate(-90 130 130)" style="transition: stroke-dashoffset .4s ease-out"></circle>
+              <circle cx="130" cy="130" r="86" fill="none" stroke="#1A1E2C" stroke-width="1" stroke-dasharray="2 6"></circle>
+            </svg>
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <span style="font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 34px; color: #4FE3C1; letter-spacing: -1px; font-variant-numeric: tabular-nums">{{ringPct}}</span>
+              <span style="font-size: 11px; color: #8B90A5">{{ringNote}}</span>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+            <span style="font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: #8B90A5">{{bigLabel}}</span>
+            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 46px; font-weight: 700; letter-spacing: -1.5px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums">{{bigValue}}</span>
+            <span style="font-size: 12px; color: #8B90A5; max-width: 340px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{path}}</span>
+          </div>
+          <span style="font-size: 11.5px; color: #6B7089">You can leave this page. Sweep tells you when it's done.</span>
+        </sc-if>
+
+        <sc-if value="{{finished}}" hint-placeholder-val="{{ false }}">
+          <div style="position: relative; width: 240px; height: 240px">
+            <div style="position: absolute; inset: 30px; border-radius: 50%; background: radial-gradient(circle, rgba(79,227,193,.12) 0%, rgba(139,124,255,.06) 55%, transparent 75%)"></div>
+            <svg width="240" height="240" viewBox="0 0 240 240" style="position: absolute; inset: 0" aria-hidden="true">
+              <defs><linearGradient id="qcDone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs>
+              <circle cx="120" cy="120" r="118" fill="none" stroke="#1F2438" stroke-width="1"></circle>
+              <circle cx="120" cy="120" r="100" fill="none" stroke="url(#qcDone)" stroke-width="14"></circle>
+            </svg>
+            <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px">
+              <span style="width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(135deg, #4FE3C1, #8B7CFF); color: #0B0C12; display: flex; align-items: center; justify-content: center; animation: pop .5s .2s both">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Done"><path d="M5 12l5 5L20 7"></path></svg>
+              </span>
+              <span style="font-family: 'Space Grotesk', sans-serif; font-size: 32px; font-weight: 700; letter-spacing: -1px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); -webkit-background-clip: text; background-clip: text; color: transparent">{{doneValue}}</span>
+              <span style="font-size: 10.5px; letter-spacing: 1.1px; text-transform: uppercase; color: #8B90A5">{{doneLabel}}</span>
+            </div>
+          </div>
+          <span style="font-size: 12.5px; color: #8B90A5">{{doneSub}}</span>
+          <sc-if value="{{inTrash}}" hint-placeholder-val="{{ true }}">
+            <div style="width: 340px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+              <button type="button" onClick="{{free}}" style="height: 44px; padding: 0 22px; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(79,227,193,.18)">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13"></path></svg>
+                {{freeLabel}}
+              </button>
+              <span style="font-size: 11.5px; color: #8B90A5; text-align: center">Deletes only these {{count}} items from the Trash. Or leave them there and put any back.</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{freed}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 12px">
+              <span style="font-size: 12px; font-weight: 600; color: #7FF0D4; background: rgba(79,227,193,.13); padding: 4px 11px; border-radius: 999px">69.9 GB free on this Mac now</span>
+              <a href="History.dc.html" style="height: 40px; padding: 0 18px; display: flex; align-items: center; gap: 8px; border-radius: 10px; border: 1px solid #2A2F42; color: #E8EAF2; font-size: 13px; text-decoration: none">See it in History<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+            </div>
+          </sc-if>
+        </sc-if>
+      </section>
+
+      <div style="display: flex; flex-direction: column; gap: 16px; min-height: 0">
+        <sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+          <section style="flex: 1; min-height: 0; background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; justify-content: space-between; padding: 2px 4px 10px; font-size: 11px; color: #8B90A5; text-transform: uppercase; letter-spacing: 1px"><span>Presets</span><span>{{pickedSummary}}</span></div>
+            <sc-for list="{{presetRows}}" as="p" hint-placeholder-count="8">
+              <button type="button" onClick="{{p.toggle}}" aria-pressed="{{p.on}}" style="{{p.row}}">
+                <span style="{{p.box}}"><sc-if value="{{p.on}}" hint-placeholder-val="{{ true }}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#0B0C12" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></sc-if></span>
+                <span style="display: flex; flex-direction: column; gap: 2px; min-width: 0; text-align: left"><span style="font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span style="font-size: 11px; color: #8B90A5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.sub}}</span></span>
+                <span style="height: 4px; border-radius: 2px; background: #1E2231; overflow: hidden"><span style="{{p.bar}}"></span></span>
+                <span style="{{p.sizeStyle}}">{{p.size}}</span>
+              </button>
+            </sc-for>
+          </section>
+          <section style="background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap: 12px">
+            <span style="width: 32px; height: 32px; border-radius: 9px; background: rgba(79,227,193,.14); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5"></path></svg></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 13px; font-weight: 600">Run every week</span><span style="{{weeklySubStyle}}">{{weeklySub}}</span></span>
+            <button type="button" onClick="{{nextDay}}" style="height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 5px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font-size: 12px; font-weight: 600">{{day}}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B90A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+            <span style="font-size: 12px; color: #A3A8BC">at</span>
+            <button type="button" onClick="{{nextTime}}" style="height: 28px; padding: 0 9px; display: flex; align-items: center; gap: 5px; border-radius: 7px; border: 1px solid #2A2F42; background: #0F111A; color: #E8EAF2; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums">{{time}}<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#8B90A5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg></button>
+            <button type="button" role="switch" aria-checked="{{weekly}}" aria-label="Run Quick Clean every week" onClick="{{toggleWeekly}}" style="{{switchStyle}}"><span style="{{knobStyle}}"></span></button>
+          </section>
+        </sc-if>
+
+        <sc-if value="{{showList}}" hint-placeholder-val="{{ false }}">
+          <section style="flex: 1; min-height: 0; background: #141722; border: 1px solid #232738; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+            <div style="display: flex; justify-content: space-between; padding: 2px 4px 10px; font-size: 11px; color: #8B90A5; text-transform: uppercase; letter-spacing: 1px"><span>{{listTitle}}</span><span>{{listMeta}}</span></div>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+              <div style="display: grid; grid-template-columns: 22px minmax(0, 1fr) 150px 70px; align-items: center; gap: 10px; height: 38px; padding: 0 4px; border-radius: 8px; animation: rise .4s both; animation-delay: {{r.delay}}">
+                <span style="{{r.iconStyle}}">
+                  <sc-if value="{{r.done}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="done"><path d="M5 12l5 5L20 7"></path></svg></sc-if>
+                  <sc-if value="{{r.running}}" hint-placeholder-val="{{ false }}"><span style="width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid #4FE3C1; border-right-color: transparent; animation: spin .8s linear infinite"></span></sc-if>
+                  <sc-if value="{{r.queued}}" hint-placeholder-val="{{ false }}"><span style="width: 6px; height: 6px; border-radius: 50%; background: #3A3F55"></span></sc-if>
+                </span>
+                <span style="{{r.nameStyle}}">{{r.name}}</span>
+                <span style="font-size: 11.5px; color: #6B7089; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.tag}}</span>
+                <span style="{{r.sizeStyle}}">{{r.size}}</span>
+              </div>
+            </sc-for>
+            <div style="flex: 1"></div>
+            <sc-if value="{{showListNote}}" hint-placeholder-val="{{ false }}">
+              <span style="padding: 10px 4px 2px; font-size: 11.5px; color: #8B90A5; border-top: 1px solid #1F2334">{{listNote}}</span>
+            </sc-if>
+          </section>
+        </sc-if>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["ready","finding","cleaning","done","freed"],"default":"ready"},"$preview":{"width":1200,"height":780}}'>
+const PRESETS = [
+  ['tools', 'Dev tool caches', 'Gradle · CocoaPods · SwiftPM · pip · npm', 12.4, true],
+  ['build', 'Project build folders', 'build · .dart_tool · node_modules · Pods', 26.1, true],
+  ['derived', 'Xcode DerivedData', 'Build cache for every Xcode project', 28, true],
+  ['apps', 'App caches', 'Spotify · Google · browsers', 11.5, false],
+  ['docker', 'Docker build cache', 'Unused layers, volumes kept', 12.4, false],
+  ['sims', 'Dead simulators', 'Simulators with a missing runtime', 20, false],
+  ['runner', 'Old runner versions', 'GitHub Actions bin and externals', 0.9, false],
+  ['logs', 'Logs & Trash', '~/Library/Logs · Trash', 0.04, false]
+];
+const ITEMS = [
+  ['DerivedData · Atlas', 14.2, 'derived', '~/Library/Developer/Xcode/DerivedData/Atlas-ab12'],
+  ['atlas-mobile / build', 11.3, 'build', '~/Projects/atlas-mobile/build'],
+  ['Spotify cache', 6.2, 'apps', '~/Library/Caches/com.spotify.client'],
+  ['Dead simulators · 6', 20, 'sims', '~/Library/Developer/CoreSimulator/Devices'],
+  ['Docker build cache', 12.4, 'docker', 'Docker build cache'],
+  ['Gradle caches', 9.6, 'tools', '~/.gradle/caches/modules-2'],
+  ['DerivedData · Tempo', 8.1, 'derived', '~/Library/Developer/Xcode/DerivedData/Tempo-c3d4'],
+  ['DerivedData · 21 more', 5.7, 'derived', '~/Library/Developer/Xcode/DerivedData'],
+  ['atlas-mobile / .dart_tool', 5.4, 'build', '~/Projects/atlas-mobile/.dart_tool'],
+  ['Chrome cache', 5.3, 'apps', '~/Library/Caches/Google/Chrome'],
+  ['tempo / build', 3.8, 'build', '~/Projects/tempo/build'],
+  ['shop-web / node_modules', 2.9, 'build', '~/Projects/shop-web/node_modules'],
+  ['pricely / build', 2.3, 'build', '~/Projects/pricely/build'],
+  ['CocoaPods cache', 1.4, 'tools', '~/Library/Caches/CocoaPods'],
+  ['Runner 2.319 leftovers', 0.9, 'runner', '~/actions-runner/bin.2.319.1'],
+  ['SwiftPM cache', 0.8, 'tools', '~/Library/Caches/org.swift.swiftpm'],
+  ['reader / build', 0.4, 'build', '~/Projects/reader/build'],
+  ['pip cache', 0.4, 'tools', '~/Library/Caches/pip'],
+  ['npm cache', 0.2, 'tools', '~/.npm/_cacache'],
+  ['Logs', 0.04, 'logs', '~/Library/Logs']
+].sort((a, b) => b[1] - a[1]);
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const TIMES = ['08:00', '09:00', '10:00', '12:00', '14:00', '18:00', '22:00'];
+const STATIC = { finding: 2, cleaning: 6 };
+const fmt = (g) => (g === 0 ? '0 B' : g < 1 ? Math.round(g * 1000) + ' MB' : g.toFixed(1).replace(/\.0$/, '') + ' GB');
+const iconBase = 'width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;';
+
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    const on = {};
+    PRESETS.forEach((x) => { on[x[0]] = x[4]; });
+    this.state = { on, weekly: true, day: 0, time: 2 };
+  }
+
+  go(view, at) {
+    clearTimeout(this.timer);
+    this.setState({ view, at });
+    const picked = PRESETS.filter((x) => this.state.on[x[0]]);
+    if (view === 'finding') {
+      this.timer = setTimeout(() => (at + 1 >= picked.length ? this.go('cleaning', 0) : this.go('finding', at + 1)), 650);
+    } else if (view === 'cleaning') {
+      const n = ITEMS.filter((x) => this.state.on[x[2]]).length;
+      this.timer = setTimeout(() => (at + 1 >= n ? this.go('done', n) : this.go('cleaning', at + 1)), 260);
+    }
+  }
+
+  renderVals() {
+    const st = this.state;
+    const view = st.view ?? this.props.view ?? 'ready';
+    const picked = PRESETS.filter((x) => st.on[x[0]]);
+    const items = ITEMS.filter((x) => st.on[x[2]]);
+    const total = picked.reduce((a, b) => a + b[3], 0);
+    const at = st.view ? st.at : view === 'finding' ? Math.min(STATIC.finding, picked.length - 1) : view === 'cleaning' ? STATIC.cleaning : items.length;
+    const finding = view === 'finding';
+    const cleaning = view === 'cleaning';
+    const running = finding || cleaning;
+    const finished = view === 'done' || view === 'freed';
+    const freed = view === 'freed';
+    const nameOf = (id) => PRESETS.find((x) => x[0] === id)[1];
+    const max = Math.max(...PRESETS.map((x) => x[3]));
+
+    const presetRows = PRESETS.map((x) => {
+      const on = !!st.on[x[0]];
+      return {
+        name: x[1], sub: x[2], size: fmt(x[3]), on,
+        toggle: () => this.setState({ on: { ...st.on, [x[0]]: !on } }),
+        row: 'display:grid;grid-template-columns:20px minmax(0,1fr) 120px 64px;align-items:center;gap:12px;height:54px;padding:0 6px;border:0;border-radius:9px;color:#E8EAF2;transition:background .2s;' + (on ? 'background:linear-gradient(90deg,rgba(79,227,193,.08),rgba(139,124,255,.04))' : 'background:transparent'),
+        box: 'width:18px;height:18px;border-radius:5px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;' + (on ? 'background:linear-gradient(135deg,#4FE3C1,#8B7CFF)' : 'border:1.5px solid #3A3F55'),
+        bar: 'display:block;height:100%;border-radius:2px;width:' + Math.max(x[3] > 0 ? 3 : 0, x[3] / max * 100) + '%;background:' + (on ? 'linear-gradient(90deg,#4FE3C1,#8B7CFF)' : '#3A3F55'),
+        sizeStyle: "text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;color:" + (on ? '#E8EAF2' : '#7A8099')
+      };
+    });
+
+    const row = (name, tag, size, state, i) => ({
+      name, tag, size, delay: (i * 0.03) + 's',
+      done: state === 'done', running: state === 'running', queued: state === 'queued',
+      iconStyle: iconBase + (state === 'done' ? 'background:rgba(79,227,193,.14);color:#4FE3C1' : 'background:transparent;color:#4FE3C1'),
+      nameStyle: 'font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:' + (state === 'queued' ? '#7A8099' : '#E8EAF2'),
+      sizeStyle: "text-align:right;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;color:" + (state === 'queued' ? '#4A5068' : '#E8EAF2')
+    });
+    const stateAt = (i) => (i < at ? 'done' : i === at ? 'running' : 'queued');
+    let rows = [];
+    if (finding) {
+      rows = picked.map((x, i) => row(x[1], x[2], i < at ? fmt(x[3]) : i === at ? '…' : '', stateAt(i), i));
+    } else if (cleaning) {
+      rows = items.map((x, i) => row(x[0], nameOf(x[2]), i === at ? '…' : i < at ? fmt(x[1]) : fmt(x[1]), stateAt(i), i));
+    } else if (finished) {
+      rows = items.map((x, i) => row(x[0], nameOf(x[2]), fmt(x[1]), 'done', i));
+    }
+
+    const foundSoFar = picked.slice(0, at).reduce((a, b) => a + b[3], 0);
+    const movedSoFar = items.slice(0, at).reduce((a, b) => a + b[1], 0);
+    const frac = finding ? at / Math.max(1, picked.length) : cleaning ? movedSoFar / Math.max(0.01, total) : 1;
+    const listShown = Math.min(rows.length, 14);
+
+    return {
+      ready: view === 'ready', running, finished, freed, inTrash: view === 'done',
+      showList: running || finished,
+      meta: view === 'ready' ? 'Safe items from your presets · no full scan'
+        : finding ? 'Finding items · ' + at + ' of ' + picked.length + ' presets'
+        : cleaning ? fmt(movedSoFar) + ' of ' + fmt(total) + ' · ' + at + ' of ' + items.length + ' items'
+        : freed ? 'Freed just now' : 'Done just now · 41 s',
+      metaStyle: 'font-size:12px;color:' + (finished ? '#7FF0D4' : '#8B90A5'),
+      readyTitle: picked.length ? fmt(total) + ' ready to clean' : 'Pick a preset first',
+      runLabel: picked.length ? 'Run Quick Clean · ' + fmt(total) : 'Run Quick Clean',
+      runStyle: 'height:44px;padding:0 22px;display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:linear-gradient(90deg,#4FE3C1,#8B7CFF);color:#0B0C12;font-size:14px;font-weight:600;' + (picked.length ? 'animation:breathe 2.6s ease-in-out infinite' : 'opacity:.45;cursor:default'),
+      run: () => { if (picked.length) this.go('finding', 0); },
+      stop: () => { clearTimeout(this.timer); this.setState({ view: 'ready', at: 0 }); },
+      free: () => this.setState({ view: 'freed' }),
+      presetRows,
+      pickedSummary: picked.length + ' of ' + PRESETS.length + ' · ' + fmt(total),
+      weekly: st.weekly,
+      toggleWeekly: () => this.setState({ weekly: !st.weekly }),
+      day: DAYS[st.day], time: TIMES[st.time],
+      nextDay: () => this.setState({ day: (st.day + 1) % 7 }),
+      nextTime: () => this.setState({ time: (st.time + 1) % TIMES.length }),
+      weeklySub: !st.weekly ? 'Off · runs only when you click' : picked.length ? 'Next: ' + DAYS[st.day] + ' ' + TIMES[st.time] + ' · the same presets, on its own' : 'Pick a preset first',
+      weeklySubStyle: 'font-size:11px;color:' + (!st.weekly ? '#8B90A5' : picked.length ? '#7FF0D4' : '#F5B44C'),
+      switchStyle: 'width:36px;height:20px;flex-shrink:0;padding:2px;border:0;border-radius:999px;display:flex;transition:all .2s;' + (st.weekly ? 'background:linear-gradient(90deg,#4FE3C1,#8B7CFF);justify-content:flex-end' : 'background:#2A2F42;justify-content:flex-start'),
+      knobStyle: 'width:16px;height:16px;border-radius:50%;background:' + (st.weekly ? '#0B0C12' : '#8B90A5'),
+      ringOffset: (678.6 * (1 - frac)).toFixed(1),
+      ringPct: Math.round(frac * 100) + '%',
+      ringNote: finding ? 'finding items' : 'cleaning',
+      bigLabel: finding ? 'Found so far' : 'Moved to the Trash',
+      bigValue: fmt(finding ? foundSoFar : movedSoFar),
+      path: finding ? (ITEMS.find((x) => x[2] === (picked[at] || picked[0])[0]) || ['', 0, '', ''])[3] : (items[Math.min(at, items.length - 1)] || ['', 0, '', ''])[3],
+      doneValue: fmt(total),
+      doneLabel: freed ? 'Freed' : 'In the Trash',
+      doneSub: items.length + ' items from ' + picked.length + ' presets · ' + (freed ? 'deleted for good' : '41 s'),
+      freeLabel: 'Free ' + fmt(total),
+      count: items.length,
+      rows: rows.slice(0, 14),
+      listTitle: finding ? 'Preset' : finished ? (freed ? 'Deleted for good' : 'What went') : 'Item',
+      listMeta: finding ? 'Found' : items.length + ' items · ' + fmt(total),
+      showListNote: finding || (finished && rows.length > listShown),
+      listNote: finding ? 'Then the Safe items it finds go to the Trash, biggest first. Review and Caution items never do.'
+        : (rows.length - listShown) + ' more, all listed in History'
+    };
+  }
+}
+</script>
+</body>
+</html>

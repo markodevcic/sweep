@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sweep — Quick Clean in the menu bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#4FE3C1}a:hover{color:#8FF0DA}
+button{font-family:Inter,sans-serif;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 2380px; height: 660px; box-sizing: border-box; padding: 36px 20px; display: flex; gap: 40px; background: #0B0C12; font-family: Inter, sans-serif; color: #E8EAF2; border-radius: 12px">
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Home: both buttons work right here, Open Sweep ↗ opens the window</span>
+    <dc-import name="MenuBar" view="idle" hint-size="360px,540px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Presets, ticked right in the panel</span>
+    <dc-import name="MenuBar" view="presets" hint-size="360px,540px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">One click: it finds what your presets hold</span>
+    <dc-import name="MenuBar" view="quickFind" hint-size="360px,540px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">and moves it to the Trash, window closed</span>
+    <dc-import name="MenuBar" view="quick" hint-size="360px,540px"></dc-import>
+  </div>
+  <div style="display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Done: what went, and Free in one click</span>
+    <dc-import name="MenuBar" view="quickDone" hint-size="360px,540px"></dc-import>
+  </div>
+
+  <div style="width: 340px; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC">Panel closed before it ends: one notification</span>
+    <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: rgba(44,46,58,.94); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 12px 32px rgba(0,0,0,.45)">
+      <div style="display: flex; gap: 10px">
+        <span style="width: 36px; height: 36px; border-radius: 9px; background: linear-gradient(135deg, #1D1A33, #0E1018); display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 26 26" aria-hidden="true"><defs><linearGradient id="nq1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4FE3C1"></stop><stop offset="1" stop-color="#8B7CFF"></stop></linearGradient></defs><circle cx="13" cy="13" r="10" fill="none" stroke="url(#nq1)" stroke-width="2.6" stroke-dasharray="48 15" stroke-linecap="round"></circle><circle cx="13" cy="13" r="3.6" fill="url(#nq1)"></circle></svg></span>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 13px; font-weight: 600">Quick Clean: 8.6 GB</span><span style="font-size: 11px; color: #8B90A5">now</span></div>
+          <span style="font-size: 12px; line-height: 1.35; color: #C9CDDB">Moved to the Trash: build folders, Gradle caches and DerivedData.</span>
+        </div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <button type="button" style="height: 28px; border: 0; border-radius: 8px; background: rgba(255,255,255,.1); color: #E8EAF2; font-size: 12px; font-weight: 500">Free 8.6 GB</button>
+        <a href="History.dc.html" style="height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: rgba(255,255,255,.1); color: #E8EAF2; font-size: 12px; font-weight: 500; text-decoration: none">Show in Sweep</a>
+      </div>
+    </div>
+
+    <span style="font-size: 12px; font-weight: 600; color: #A3A8BC; margin-top: 8px">How the panel behaves</span>
+    <div style="display: flex; flex-direction: column; padding: 2px 16px; background: #141722; border: 1px solid #232738; border-radius: 14px">
+      <sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+        <div style="{{r.row}}">
+          <span style="width: 28px; height: 28px; border-radius: 8px; background: rgba(79,227,193,.12); color: #4FE3C1; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{r.icon}}"></path></svg></span>
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12.5px; font-weight: 600">{{r.title}}</span><span style="font-size: 11.5px; line-height: 1.4; color: #A3A8BC">{{r.text}}</span></span>
+        </div>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":2380,"height":660}}'>
+const R = [
+  ['M7 17L17 7 M9 7h8v8', 'Only ↗ opens the window', 'Quick Clean, Smart Scan and Presets stay in the panel. Open Sweep and every button with ↗ open Sweep.'],
+  ['M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z M8.5 12l2.5 2.5 4.5-5', 'Safe items from your presets', 'Caches and build output your tools rebuild. Review and Caution items never go.'],
+  ['M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13', 'To the Trash first', 'You can put things back, or free the space with one click when it ends.'],
+  ['M10 6h10 M10 12h10 M10 18h10 M3.5 6l1.5 1.5L7.5 5 M3.5 12l1.5 1.5L7.5 11', 'One set of presets', 'What you tick here is what Sweep, ⌥⌘K and the weekly run use.'],
+  ['M4 5h16v11H4z M8 20h8 M12 16v4', '⌥⌘K does the same', 'The panel drops down from the menu bar and Quick Clean runs there.']
+];
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      rules: R.map((r, i) => ({ icon: r[0], title: r[1], text: r[2],
+        row: 'display:flex;gap:12px;align-items:flex-start;padding:11px 0;' + (i < R.length - 1 ? 'border-bottom:1px solid #1F2334' : '') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

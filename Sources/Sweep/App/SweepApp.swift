@@ -9,10 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let state = AppState.shared else { return }
         menuBar = MenuBarController(state: state)
         hotKey = HotKey {
-            Task { @MainActor in
-                state.quickClean()
-                state.openMain(.cleaning)
-            }
+            Task { @MainActor in state.quickCleanFromShortcut() }
         }
     }
 
@@ -66,7 +63,7 @@ struct SweepApp: App {
             CommandGroup(after: .appInfo) { CheckForUpdatesCommand(state: state) }
             CommandMenu("Clean") {
                 Button("Smart Scan") { state.startScan() }.keyboardShortcut("r")
-                Button("Quick Clean") { state.quickClean() }.keyboardShortcut("k", modifiers: [.command, .option])
+                Button("Quick Clean") { state.quickCleanFromShortcut() }.keyboardShortcut("k", modifiers: [.command, .option])
                 Divider()
                 Button("Empty Trash") { state.emptyTrash() }
             }

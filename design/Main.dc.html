@@ -86,8 +86,8 @@ button{font-family:Inter,sans-serif;cursor:pointer}
             <h2 style="margin: 0; font-size: 14px; font-weight: 600">Quick Clean</h2>
             <span style="font-size: 11px; color: #8B90A5">Pick presets and clean in one click, no full scan. Only safe items, always rebuilt on demand.</span>
           </div>
-          <a href="Settings.dc.html" style="font-size: 12px; text-decoration: none">Edit presets</a>
-          <a href="Cleaning.dc.html" style="height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap">Quick Clean · {{qcTotal}}</a>
+          <a href="QuickClean.dc.html" style="font-size: 12px; text-decoration: none">Presets and schedule</a>
+          <a href="QuickCleanRun.dc.html" style="height: 36px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border-radius: 9px; background: linear-gradient(90deg, #4FE3C1, #8B7CFF); color: #0B0C12; font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap">Quick Clean · {{qcTotal}}</a>
         </div>
         <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
           <sc-for list="{{presets}}" as="p" hint-placeholder-count="8">

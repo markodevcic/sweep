@@ -1,20 +1,24 @@
 import SwiftUI
 
-/// The menu bar panel: disk, updates and the next weekly Quick Clean at a glance, plus Smart Scan
-/// and cleaning without opening the window.
+/// The menu bar panel: disk, updates and the next weekly Quick Clean at a glance. Quick Clean,
+/// its presets, Smart Scan and cleaning all run here; only the ↗ buttons open the window.
 struct MenuBarView: View {
     @Environment(AppState.self) private var state
 
-    enum Mode: Equatable { case home, handoff, quit, scanning, found, confirm, cleaning, auto, cleaned }
+    enum Mode: Equatable { case home, handoff, quit, presets, scanning, found, confirm, cleaning, auto, quick, cleaned, quickDone }
 
     private var mode: Mode {
         if state.menuPanel == .quit { return .quit }
         if let run = state.cleaning, run.origin != .app {
-            if run.phase != .done { return run.origin == .schedule ? .auto : .cleaning }
-            if run.origin == .menu && state.menuPanel == .result { return .cleaned }
+            if run.phase != .done { return run.origin == .schedule ? .auto : run.origin == .quick ? .quick : .cleaning }
+            if state.menuPanel == .result {
+                if run.origin == .menu { return .cleaned }
+                if run.origin == .quick { return .quickDone }
+            }
         }
         switch state.menuPanel {
         case .handoff: return .handoff
+        case .presets: return .presets
         case .scan: return state.scanning ? .scanning : .found
         case .confirmClean: return state.scanning ? .scanning : .confirm
         default: return .home
@@ -23,17 +27,18 @@ struct MenuBarView: View {
 
     var body: some View {
         let mode = self.mode
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             header(mode)
             Group {
                 switch mode {
-                case .home, .handoff: home(mode)
-                case .quit: quit
+                // One branch for all three, so the disk card stays put and only the bottom changes.
+                case .home, .handoff, .quit: home(mode)
+                case .presets: MenuPresetsPanel()
                 case .scanning: MenuScanPanel()
                 case .found, .confirm: MenuFoundPanel(confirming: mode == .confirm)
-                case .cleaning, .auto:
+                case .cleaning, .auto, .quick:
                     if let run = state.cleaning { MenuRunPanel(run: run) }
-                case .cleaned:
+                case .cleaned, .quickDone:
                     if let run = state.cleaning { MenuCleanedPanel(run: run) }
                 }
             }
@@ -59,7 +64,7 @@ struct MenuBarView: View {
             LogoMark(size: 20)
             Text("Sweep").font(Theme.display(15, .bold))
             Spacer()
-            HeaderButton(symbol: "slider.horizontal.3", help: "Settings") { state.openMain(.settings) }
+            OpenSweepPill { state.openMain(nil) }
             HeaderButton(symbol: "power", help: "Quit Sweep", danger: mode == .quit) {
                 state.menuPanel = mode == .quit ? .home : .quit
             }
@@ -69,13 +74,13 @@ struct MenuBarView: View {
     // MARK: Home
 
     private func home(_ mode: Mode) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             if mode == .handoff { handoff }
             MenuDiskCard()
-            updateArea
+            if mode != .quit { updateArea }
             if mode != .handoff { MenuFacts() }
             Spacer(minLength: 0)
-            actions
+            if mode == .quit { quitCard } else { actions(hint: !updateShown) }
         }
     }
 
@@ -134,67 +139,73 @@ struct MenuBarView: View {
         }
     }
 
-    @ViewBuilder private var actions: some View {
-        VStack(spacing: 8) {
-            if let run = state.cleaning, run.origin == .app, run.phase != .done {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(run.phase == .preparing ? "Finding items…" : "Cleaning · \(Fmt.gb(run.cleaned)) of \(Fmt.gb(run.total))")
-                        .font(Theme.ui(12, .semibold))
-                    ProgressView(value: run.progress).tint(Theme.mint)
-                }
-                .frame(height: 44)
-            } else {
-                QuickCleanButton(
-                    title: "Quick Clean · " + (state.quickEstimate.map(Fmt.gb) ?? "…"),
-                    subtitle: state.quickPresets.isEmpty ? "No presets selected"
-                        : Preset.allCases.filter(state.quickPresets.contains).map(\.title).joined(separator: " · ")
-                ) {
-                    state.quickClean()
-                    state.openMain(.cleaning)
-                }
-                .disabled(state.quickPresets.isEmpty || (state.cleaning.map { $0.phase != .done } ?? false))
-                .opacity(state.quickPresets.isEmpty ? 0.5 : 1)
+    /// Something about an update shows above the facts, so the line about the buttons makes room.
+    private var updateShown: Bool {
+        let u = state.updater
+        if u.isInstalling || u.notice != nil { return true }
+        if case .failed = u.phase { return true }
+        return false
+    }
+
+    /// Quick Clean, its presets and Smart Scan. All three stay in the panel.
+    private func actions(hint: Bool) -> some View {
+        let count = state.quickPresets.count
+        return VStack(alignment: .leading, spacing: 8) {
+            if hint {
+                Text("Both run right here, without opening the window")
+                    .font(Theme.ui(11)).foregroundStyle(Theme.muted).padding(.leading, 2)
             }
             HStack(spacing: 8) {
-                OutlineButton(title: state.scanning ? "Scanning…" : "Smart Scan", symbol: "magnifyingglass") { state.startMenuScan() }
-                OutlineButton(title: "Open Sweep") { state.openMain(nil) }
+                if let run = state.cleaning, run.origin == .app, run.phase != .done {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(run.phase == .preparing ? "Finding items…" : "Cleaning · \(Fmt.gb(run.cleaned)) of \(Fmt.gb(run.total))")
+                            .font(Theme.ui(12, .semibold))
+                        ProgressView(value: run.progress).tint(Theme.mint)
+                    }
+                    .frame(height: 44)
+                } else {
+                    QuickCleanButton(
+                        title: "Quick Clean · " + (count == 0 ? Fmt.gb(0) : state.quickEstimate.map(Fmt.gb) ?? "…"),
+                        subtitle: count == 0 ? "Pick presets first"
+                            : "\(count) preset\(count == 1 ? "" : "s") · " + (state.deleteMode == .trash ? "to the Trash" : "deleted for good")
+                    ) { state.quickCleanInMenu() }
+                    .disabled(state.cleaning.map { $0.phase != .done } ?? false)
+                    .help(count == 0 ? "Pick what Quick Clean takes" : "Takes the Safe items your presets hold, right here")
+                }
+                PresetsButton { state.menuPanel = .presets }
             }
+            SmartScanButton(scanning: state.scanning) { state.startMenuScan() }
         }
     }
 
     // MARK: Quit
 
-    private var quit: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            MenuDiskCard()
-            MenuFacts()
-            Spacer(minLength: 0)
-            VStack(alignment: .leading, spacing: 10) {
-                Text("Quit Sweep completely?").font(Theme.ui(14, .semibold))
-                Text(state.autoClean
-                     ? "The menu bar icon goes away and the weekly Quick Clean won't run until you open Sweep again."
-                     : "The menu bar icon goes away until you open Sweep again.")
-                    .font(Theme.ui(11.5)).foregroundStyle(Color(hex: 0xA3A8BC)).lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Spacer()
-                    GhostButton(title: "Keep running", height: 34, padding: 14, radius: 9) { state.menuPanel = .home }
-                    Button {
-                        QuitGate.allowed = true
-                        NSApp.terminate(nil)
-                    } label: {
-                        Text("Quit Sweep").font(Theme.ui(12, .semibold)).foregroundStyle(Theme.bg)
-                            .padding(.horizontal, 14).frame(height: 34)
-                            .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0xFF8A96)))
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+    private var quitCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Quit Sweep completely?").font(Theme.ui(14, .semibold))
+            Text(state.autoClean
+                 ? "The menu bar icon goes away and the weekly Quick Clean won't run until you open Sweep again."
+                 : "The menu bar icon goes away until you open Sweep again.")
+                .font(Theme.ui(11.5)).foregroundStyle(Color(hex: 0xA3A8BC)).lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Spacer()
+                GhostButton(title: "Keep running", height: 34, padding: 14, radius: 9) { state.menuPanel = .home }
+                Button {
+                    QuitGate.allowed = true
+                    NSApp.terminate(nil)
+                } label: {
+                    Text("Quit Sweep").font(Theme.ui(12, .semibold)).foregroundStyle(Theme.bg)
+                        .padding(.horizontal, 14).frame(height: 34)
+                        .background(RoundedRectangle(cornerRadius: 9).fill(Color(hex: 0xFF8A96)))
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x1A1622)))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xFF8A96, alpha: 0.35)))
         }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(hex: 0x1A1622)))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0xFF8A96, alpha: 0.35)))
     }
 }
 
@@ -276,7 +287,7 @@ private struct MenuFacts: View {
                     }
                 }
             } else {
-                Button { state.openMain(.settings) } label: {
+                Button { state.menuPanel = .presets } label: {
                     Text("Set up").font(Theme.ui(12, .semibold)).foregroundStyle(Theme.mint)
                 }
                 .buttonStyle(.plain)
@@ -367,7 +378,7 @@ private struct MenuScanPanel: View {
                            size: status == .done ? (found > 0 ? Fmt.gb(found) : "Nothing") : status == .running ? "…" : "",
                            dimSize: status == .done && found == 0)
         }
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Smart Scan").font(Theme.display(15, .bold))
                 Spacer()
@@ -385,7 +396,7 @@ private struct MenuScanPanel: View {
                     state.stopScan()
                     state.menuPanel = .home
                 }
-                OutlineButton(title: "Open in Sweep") { state.openMain(.scan) }
+                OutlineButton(title: "Open in Sweep", trailing: "arrow.up.right") { state.openMain(.scan) }
             }
             Text("Close this anytime. Sweep tells you when it's done.")
                 .font(Theme.ui(11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
@@ -407,33 +418,14 @@ private struct MenuFoundPanel: View {
         let safe = state.menuSafeItems
         let safeTotal = safe.reduce(0) { $0 + $1.size }
         let count = state.items.filter { !$0.isBlocked }.count
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                Image(systemName: "checkmark").font(.system(size: 10, weight: .heavy)).foregroundStyle(Theme.mint)
-                    .frame(width: 20, height: 20).background(Circle().fill(Theme.mint.opacity(0.16)))
-                Text(state.scanStopped ? "Scan stopped" : "Scan finished").font(Theme.ui(13, .semibold))
-                Text([state.scanDuration.map(Fmt.duration), "\(count) item\(count == 1 ? "" : "s")"].compactMap { $0 }.joined(separator: " · "))
-                    .font(Theme.ui(11.5)).foregroundStyle(Theme.muted)
-                Spacer()
-                Button { state.menuPanel = .home } label: {
-                    Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundStyle(Theme.muted)
-                        .frame(width: 22, height: 22).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Back")
-            }
-            if total > 0 {
-                summary(total)
-            } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Nothing to clean").font(Theme.ui(14, .semibold))
-                    Text("Sweep looked in every category and found nothing worth removing.")
-                        .font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC)).fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
-            }
+        let categories = state.categoriesWithItems.count
+        let detail = "\(count) item\(count == 1 ? "" : "s") in \(categories) categor\(categories == 1 ? "y" : "ies")"
+            + (state.scanDuration.map { " · " + Fmt.duration($0) } ?? "")
+        return VStack(alignment: .leading, spacing: 12) {
+            ResultCard(title: total > 0 ? "\(Fmt.gb(total)) found" : "Nothing to clean",
+                       subtitle: total > 0 ? (state.scanStopped ? "Stopped · " : "") + detail
+                                           : "Sweep found nothing worth removing.") { state.menuPanel = .home }
+            if total > 0 { riskCard(total) }
             if !confirming && safeTotal > 0 {
                 Notice(symbol: "checkmark.shield", color: Theme.mint,
                        text: "Clean now takes only Safe items. Review and Caution wait until you look at them in Sweep.")
@@ -457,14 +449,11 @@ private struct MenuFoundPanel: View {
         }
     }
 
-    private func summary(_ total: Int64) -> some View {
+    /// How what was found splits by risk.
+    private func riskCard(_ total: Int64) -> some View {
         let parts: [(Risk, String)] = [(.safe, "rebuilt automatically"), (.review, "may hold your setup"), (.caution, "can't be restored")]
         let sizes = parts.map { state.found(risk: $0.0) }
         return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(Fmt.gb(total)).font(Theme.number(32)).tracking(-0.8).foregroundStyle(Theme.accent)
-                Text("found to clean").font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
-            }
             GeometryReader { g in
                 HStack(spacing: 2) {
                     ForEach(Array(parts.enumerated()), id: \.offset) { i, p in
@@ -533,40 +522,66 @@ private struct MenuRunPanel: View {
 
     var body: some View {
         let scheduled = run.origin == .schedule
+        let quick = run.origin == .quick
+        let finding = quick && run.phase == .preparing
+        let trash = run.mode == .trash
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(scheduled ? "Weekly Quick Clean" : quick ? "Quick Clean" : "Cleaning").font(Theme.display(15, .bold))
+                Spacer()
+                Text(finding ? "Finding items · \(run.presetsDone) of \(run.presets.count) preset\(run.presets.count == 1 ? "" : "s")"
+                     : run.phase == .preparing ? "Finding items…" : "\(Fmt.gb(run.cleaned)) of \(Fmt.gb(run.total))")
+                    .font(Theme.ui(11.5)).foregroundStyle(Color(hex: 0xA3A8BC)).monospacedDigit()
+            }
+            if finding {
+                ProgressCard(progress: Double(run.presetsDone) / Double(max(1, run.presets.count)), label: "Found so far",
+                             value: run.presetFound.values.reduce(0, +), detail: FS.pretty(run.current))
+                RowsCard(rows: presetRows)
+            } else {
+                ProgressCard(progress: run.progress, label: trash ? "Moved to the Trash" : "Deleted",
+                             value: run.cleaned, detail: run.phase == .preparing ? FS.pretty(run.current) : run.current)
+                if !itemRows.isEmpty { RowsCard(rows: itemRows) }
+            }
+            Spacer(minLength: 0)
+            if scheduled || quick {
+                HStack(spacing: 8) {
+                    OutlineButton(title: run.stopRequested ? "Stopping…" : "Stop") { run.stopRequested = true }
+                        .disabled(run.stopRequested)
+                    OutlineButton(title: "Open in Sweep", trailing: "arrow.up.right") { state.openMain(quick ? .quickClean : .cleaning) }
+                }
+                Text(scheduled
+                     ? "Started on schedule, \(WeeklySchedule.dayName(state.schedule.weekday)) \(WeeklySchedule.timeLabel(state.schedule.minutes)) · only your Quick Clean presets"
+                     : trash ? "Close this anytime. It all goes to the Trash first." : "Close this anytime. Your tools rebuild these when needed.")
+                    .font(Theme.ui(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            } else {
+                OutlineButton(title: "Open in Sweep", trailing: "arrow.up.right") { state.openMain(.cleaning) }
+                Text(trash ? "Everything goes to the Trash, so you can put it back." : "Deleted for good. Your tools rebuild these when needed.")
+                    .font(Theme.ui(11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    /// While Quick Clean looks: one row per preset, with what it holds once it's done.
+    private var presetRows: [MenuRow] {
+        run.presets.enumerated().map { i, p in
+            let found = run.presetFound[p] ?? 0
+            if i < run.presetsDone {
+                return MenuRow(id: p.rawValue, name: p.title, state: .done, size: found > 0 ? Fmt.gb(found) : "Nothing", dimSize: found == 0)
+            }
+            return MenuRow(id: p.rawValue, name: p.title, state: i == run.presetsDone ? .running : .queued, size: i == run.presetsDone ? "…" : "")
+        }
+    }
+
+    private var itemRows: [MenuRow] {
         let at = run.statuses.firstIndex { $0 == .running || $0 == .pending } ?? run.items.count
         let from = max(0, min(at - 3, run.items.count - 6))
-        let rows = run.items.indices.dropFirst(from).prefix(6).map { i -> MenuRow in
+        return run.items.indices.dropFirst(from).prefix(6).map { i -> MenuRow in
             let item = run.items[i]
             switch run.statuses[i] {
             case .ok, .partial: return MenuRow(id: item.id, name: item.title, state: .done, size: Fmt.gb(item.size))
             case .running: return MenuRow(id: item.id, name: item.title, state: .running, size: "…")
             case .pending: return MenuRow(id: item.id, name: item.title, state: .queued, size: "")
             case .failed(let e): return MenuRow(id: item.id, name: item.title, state: .skipped, size: "Skipped", dimSize: true, help: e)
-            }
-        }
-        return VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(scheduled ? "Weekly Quick Clean" : "Cleaning").font(Theme.display(15, .bold))
-                Spacer()
-                Text(run.phase == .preparing ? "Finding items…" : "\(Fmt.gb(run.cleaned)) of \(Fmt.gb(run.total))")
-                    .font(Theme.ui(11.5)).foregroundStyle(Color(hex: 0xA3A8BC)).monospacedDigit()
-            }
-            ProgressCard(progress: run.progress, label: run.mode == .trash ? "Moved to the Trash" : "Deleted",
-                         value: run.cleaned, detail: run.phase == .preparing ? FS.pretty(run.current) : run.current)
-            if !rows.isEmpty { RowsCard(rows: rows) }
-            Spacer(minLength: 0)
-            if scheduled {
-                HStack(spacing: 8) {
-                    OutlineButton(title: run.stopRequested ? "Stopping…" : "Stop") { run.stopRequested = true }
-                        .disabled(run.stopRequested)
-                    OutlineButton(title: "Open in Sweep") { state.openMain(.cleaning) }
-                }
-                Text("Started on schedule, \(WeeklySchedule.dayName(state.schedule.weekday)) \(WeeklySchedule.timeLabel(state.schedule.minutes)) · only your Quick Clean presets")
-                    .font(Theme.ui(11)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity)
-            } else {
-                OutlineButton(title: "Open in Sweep") { state.openMain(.cleaning) }
-                Text(run.mode == .trash ? "Everything goes to the Trash, so you can put it back." : "Deleted for good. Your tools rebuild these when needed.")
-                    .font(Theme.ui(11)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity)
             }
         }
     }
@@ -577,26 +592,19 @@ private struct MenuCleanedPanel: View {
     var run: CleaningRun
 
     var body: some View {
+        let quick = run.origin == .quick
         let waiting = run.waitingInTrash
         let duration = Fmt.duration((run.finished ?? Date()).timeIntervalSince(run.started))
         let skipped = run.failedCount > 0 ? " · \(run.failedCount) skipped" : ""
         let remaining = state.foundTotal
         let risky = state.found(risk: .review) + state.found(risk: .caution)
-        return VStack(alignment: .leading, spacing: 14) {
-            if !waiting { MenuDiskCard(pill: run.cleaned > 0 ? "+\(Fmt.gb(run.cleaned)) freed" : nil) }
-            VStack(spacing: 6) {
-                Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.bg)
-                    .frame(width: 40, height: 40).background(Circle().fill(Theme.accentDiag))
-                Text(run.cleaned == 0 ? "Nothing cleaned" : waiting ? "\(Fmt.gb(run.trashedBytes)) in the Trash" : "\(Fmt.gb(run.cleaned)) freed")
-                    .font(Theme.number(28)).tracking(-0.6).foregroundStyle(Theme.accent)
-                    .lineLimit(1).minimumScaleFactor(0.7)
-                Text((waiting ? "\(run.okCount) items moved there · \(duration)" : "\(run.okCount) items deleted · \(duration)") + skipped)
-                    .font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 18).padding(.horizontal, 14)
-            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
+        let nothing = run.cleaned == 0 && run.okCount == 0
+        return VStack(alignment: .leading, spacing: 12) {
+            if !waiting && !nothing { MenuDiskCard(pill: run.cleaned > 0 ? "+\(Fmt.gb(run.cleaned)) freed" : nil) }
+            ResultCard(title: nothing ? (quick ? "Nothing to clean" : "Nothing cleaned")
+                            : waiting ? "\(Fmt.gb(run.trashedBytes)) in the Trash" : "\(Fmt.gb(run.cleaned)) freed",
+                       subtitle: nothing && quick && run.failedCount == 0 ? "Your presets hold nothing right now."
+                            : (waiting ? "\(run.okCount) items moved there · \(duration)" : "\(run.okCount) items deleted · \(duration)") + skipped)
             if waiting {
                 HStack(spacing: 10) {
                     SymbolBox(symbol: "trash", color: Color(hex: 0xA3A8BC), fill: Color(hex: 0x1C2030))
@@ -612,22 +620,187 @@ private struct MenuCleanedPanel: View {
                 .padding(.horizontal, 12).padding(.vertical, 10)
                 .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
+                if quick { went }
             }
-            if remaining > 0 {
+            if !quick && remaining > 0 {
                 Notice(symbol: "exclamationmark.circle", color: Theme.amber,
                        text: remaining == risky ? "\(Fmt.gb(remaining)) of Review and Caution items waits for you to check."
                                                 : "\(Fmt.gb(remaining)) more waits for you to review in Sweep.")
             }
             Spacer(minLength: 0)
             HStack(spacing: 8) {
-                if remaining > 0 { OutlineButton(title: "Review the rest", height: 40) { state.openMain(.results) } }
-                SmallGradientButton(title: "Done", height: 40, fullWidth: true) { state.menuPanel = .home }
+                if quick {
+                    OutlineButton(title: "Show in Sweep", trailing: "arrow.up.right", height: 40) { state.openMain(.quickClean) }
+                } else if remaining > 0 {
+                    OutlineButton(title: "Review the rest", trailing: "arrow.up.right", height: 40) { state.openMain(.results) }
+                }
+                SmallGradientButton(title: "Done", height: 40, fullWidth: true) {
+                    // Done here also sends Quick Clean's page back to the presets.
+                    if quick, state.lastQuickRun === run { state.lastQuickRun = nil }
+                    state.menuPanel = .home
+                }
             }
         }
+    }
+
+    /// What Quick Clean took: the biggest four, the rest in History.
+    private var went: some View {
+        let done = run.items.indices.filter {
+            switch run.statuses[$0] {
+            case .ok, .partial: return true
+            default: return false
+            }
+        }.map { run.items[$0] }
+        return VStack(alignment: .leading, spacing: 0) {
+            Text("What went").font(Theme.ui(11)).foregroundStyle(Theme.muted).padding(.top, 2).padding(.bottom, 4)
+            ForEach(done.prefix(4)) { item in
+                HStack(spacing: 10) {
+                    Text(item.title).font(Theme.ui(12)).lineLimit(1).truncationMode(.middle)
+                    Spacer(minLength: 6)
+                    Text(Fmt.gb(item.size)).font(Theme.ui(12, .semibold)).monospacedDigit()
+                }
+                .frame(height: 26)
+            }
+            if done.count > 4 {
+                Text("\(done.count - 4) more, all listed in History").font(Theme.ui(11)).foregroundStyle(Theme.muted).padding(.top, 2)
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
+    }
+}
+
+// MARK: - Quick Clean presets
+
+/// The presets Quick Clean takes and the weekly run, picked right in the panel.
+private struct MenuPresetsPanel: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Button { state.menuPanel = .home } label: {
+                    Image(systemName: "chevron.left").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(hex: 0xA3A8BC))
+                        .frame(width: 26, height: 26)
+                        .background(RoundedRectangle(cornerRadius: 7).fill(Color(hex: 0x1C2030)))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Back")
+                Text("Quick Clean presets").font(Theme.display(15, .bold))
+                Spacer()
+                Text(state.quickPresets.isEmpty ? Fmt.gb(0) : state.quickEstimate.map(Fmt.gb) ?? "…")
+                    .font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC)).monospacedDigit()
+            }
+            VStack(spacing: 0) {
+                ForEach(Preset.allCases) { row($0) }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
+            weekly
+            Spacer(minLength: 0)
+            SmallGradientButton(title: "Done", height: 40, fullWidth: true) { state.menuPanel = .home }
+        }
+    }
+
+    private func row(_ p: Preset) -> some View {
+        let on = state.quickPresets.contains(p)
+        let size = state.presetSize(p)
+        return Button {
+            if on { state.quickPresets.remove(p) } else { state.quickPresets.insert(p) }
+        } label: {
+            HStack(spacing: 10) {
+                ZStack {
+                    if on {
+                        RoundedRectangle(cornerRadius: 5).fill(Theme.accentDiag)
+                        Image(systemName: "checkmark").font(.system(size: 8, weight: .heavy)).foregroundStyle(Theme.bg)
+                    } else {
+                        RoundedRectangle(cornerRadius: 5).strokeBorder(Color(hex: 0x3A3F55), lineWidth: 1.5)
+                    }
+                }
+                .frame(width: 16, height: 16)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(p.title).font(Theme.ui(12, .medium)).lineLimit(1)
+                    Text(p.subtitle).font(Theme.ui(10.5)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 6)
+                Text(size.map(Fmt.gb) ?? "…").font(Theme.ui(12, .semibold)).monospacedDigit()
+                    .foregroundStyle((size ?? 1) > 0 ? Theme.text : Color(hex: 0x5C6178))
+            }
+            .frame(height: 32)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var weekly: some View {
+        let (sub, color): (String, Color) = !state.autoClean ? ("Off · runs on click", Theme.muted)
+            : state.quickPresets.isEmpty ? ("Pick a preset first", Theme.amber)
+            : (state.nextAutoClean.map { "Next: " + Fmt.slot($0) } ?? "On", Theme.riskColor(.safe))
+        return HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Run every week").font(Theme.ui(12.5, .semibold)).lineLimit(1)
+                Text(sub).font(Theme.ui(10.5)).foregroundStyle(color).lineLimit(1)
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 4)
+            MenuPill(label: String(WeeklySchedule.dayName(state.schedule.weekday).prefix(3)), help: "Day") {
+                ForEach(WeeklySchedule.weekdays, id: \.self) { d in
+                    Button(WeeklySchedule.dayName(d)) { state.schedule.weekday = d }
+                }
+            }
+            Text("at").font(Theme.ui(11)).foregroundStyle(Theme.muted)
+            MenuPill(label: WeeklySchedule.timeLabel(state.schedule.minutes), help: "Time") {
+                ForEach(WeeklySchedule.times, id: \.self) { m in
+                    Button(WeeklySchedule.timeLabel(m)) { state.schedule.minutes = m }
+                }
+            }
+            MenuSwitch(on: state.autoClean, label: "Run every week") { state.autoClean.toggle() }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
     }
 }
 
 // MARK: - Pieces
+
+/// A finished scan or clean: a big tick, how much, and one line on what.
+private struct ResultCard: View {
+    var title: String
+    var subtitle: String
+    var onClose: (() -> Void)? = nil
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: "checkmark").font(.system(size: 18, weight: .heavy)).foregroundStyle(Theme.bg)
+                .frame(width: 40, height: 40).background(Circle().fill(Theme.accentDiag))
+            Text(title).font(Theme.number(28)).tracking(-0.6).foregroundStyle(Theme.accent)
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text(subtitle).font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
+                .lineLimit(1).minimumScaleFactor(0.85)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18).padding(.horizontal, 14)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Theme.card))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.border))
+        .overlay(alignment: .topTrailing) {
+            if let onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                        .frame(width: 22, height: 22).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Back")
+                .padding(6)
+            }
+        }
+    }
+}
 
 private struct MenuRow: Identifiable {
     enum State { case done, running, queued, skipped }
@@ -767,6 +940,127 @@ private struct HeaderButton: View {
     }
 }
 
+/// The one header button that opens the window, so the ↗ means "leaves the panel".
+private struct OpenSweepPill: View {
+    var action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text("Open Sweep").font(Theme.ui(12, .medium))
+                Image(systemName: "arrow.up.right").font(.system(size: 9, weight: .bold))
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 10).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(hover ? Theme.cardHi : Color(hex: 0x1C2030)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("Opens the Sweep window")
+    }
+}
+
+/// Next to Quick Clean: opens the presets in the panel.
+private struct PresetsButton: View {
+    var action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 3) {
+                Image(systemName: "checklist").font(.system(size: 14, weight: .medium))
+                Text("Presets").font(Theme.ui(10.5, .medium))
+            }
+            .foregroundStyle(Theme.text)
+            .frame(width: 62, height: 44)
+            .background(RoundedRectangle(cornerRadius: 10).fill(hover ? Theme.cardHi : Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x2A2F42)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("Pick what Quick Clean takes")
+    }
+}
+
+private struct SmartScanButton: View {
+    var scanning: Bool
+    var action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .bold))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(scanning ? "Scanning…" : "Smart Scan").font(Theme.ui(13, .semibold))
+                    Text("Everything, read-only · about a minute").font(Theme.ui(10)).foregroundStyle(Theme.muted).lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.leading, 14).padding(.trailing, 12).frame(height: 44)
+            .background(RoundedRectangle(cornerRadius: 10).fill(hover ? Theme.cardHi : Theme.card))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(hex: 0x2A2F42)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .help("Looks everywhere and deletes nothing")
+    }
+}
+
+/// Drawn by hand: the system switch turns grey in a panel whose app isn't the active one.
+private struct MenuSwitch: View {
+    var on: Bool
+    var label: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack(alignment: on ? .trailing : .leading) {
+                Capsule().fill(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(hex: 0x2A2F42)))
+                Circle().fill(on ? Theme.bg : Color(hex: 0x8B90A5)).frame(width: 14, height: 14).padding(3)
+            }
+            .frame(width: 34, height: 20)
+            .animation(.easeOut(duration: 0.15), value: on)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityValue(on ? "On" : "Off")
+        .accessibilityAddTraits(.isToggle)
+    }
+}
+
+/// A small pull-down for the weekly run's day and time.
+private struct MenuPill<Items: View>: View {
+    var label: String
+    var help: String
+    @ViewBuilder var items: Items
+
+    var body: some View {
+        Menu { items } label: {
+            HStack(spacing: 4) {
+                Text(label).font(Theme.ui(11.5)).monospacedDigit()
+                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 8).frame(height: 24)
+            .background(RoundedRectangle(cornerRadius: 6).fill(Color(hex: 0x1C2030)))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(help)
+    }
+}
+
 private struct OutlineButton: View {
     var title: String
     var symbol: String? = nil
@@ -847,7 +1141,10 @@ private struct SmallGradientButton: View {
 private struct MiniRing: View {
     var usedFraction: Double
     var hot: Bool
-    @State private var shown = 0.0
+    /// What the last ring showed. A ring built again, after a scan or a clean in the panel,
+    /// starts there, so it only moves when the disk really changed.
+    nonisolated(unsafe) private static var lastShown: Double?
+    @State private var shown = MiniRing.lastShown ?? 0
 
     var body: some View {
         ZStack {
@@ -862,8 +1159,16 @@ private struct MiniRing: View {
                 Text("used").font(Theme.ui(10)).foregroundStyle(Theme.muted)
             }
         }
-        .onAppear { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.4)) { shown = usedFraction } }
-        .onChange(of: usedFraction) { _, v in withAnimation(.easeOut(duration: 0.6)) { shown = v } }
+        .onAppear {
+            let first = Self.lastShown == nil
+            Self.lastShown = usedFraction
+            guard shown != usedFraction else { return }
+            withAnimation(first ? .timingCurve(0.16, 1, 0.3, 1, duration: 1.4) : .easeOut(duration: 0.6)) { shown = usedFraction }
+        }
+        .onChange(of: usedFraction) { _, v in
+            Self.lastShown = v
+            withAnimation(.easeOut(duration: 0.6)) { shown = v }
+        }
     }
 }
 

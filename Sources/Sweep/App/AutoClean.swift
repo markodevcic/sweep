@@ -85,38 +85,48 @@ extension AppState {
             let found = await ScanEngine.run(settings: Prefs.scanSettings(), onlyPresets: presets,
                                              onPath: { p in run.current = p }, onCategoryStart: { _ in }, onItems: { _, _, _ in })
             // Emptying the user's own Trash is never automatic.
-            run.items = found.filter { $0.risk == .safe && $0.autoSelect && !$0.isBlocked && !Self.touchesTrash($0) }
-                .sorted { $0.size > $1.size }
+            run.items = found.filter(Self.quickCleanTakes).sorted { $0.size > $1.size }
             run.statuses = run.items.map { _ in .pending }
             run.phase = .cleaning
             await execute(run, quitApps: false)
         }
     }
 
-    func notifyWeekly(_ run: CleaningRun) {
+    /// What Quick Clean takes, on schedule or from the menu bar: Safe items a scan would pick by
+    /// itself. Emptying the user's own Trash is never part of it.
+    nonisolated static func quickCleanTakes(_ item: CleanupItem) -> Bool {
+        item.risk == .safe && item.autoSelect && !item.isBlocked && !touchesTrash(item)
+    }
+
+    /// The notification after a weekly Quick Clean, or after one from the menu bar that ended
+    /// with the panel closed.
+    func notifyQuickClean(_ run: CleaningRun) {
+        let weekly = run.origin == .schedule
+        let name = weekly ? "Weekly Quick Clean" : "Quick Clean"
+        let kind = weekly ? "weekly" : "quick"
         let skipped = run.skippedForApps
         guard run.cleaned > 0 || !skipped.isEmpty else { return }
         var skippedText: String?
         if skipped.count == 1 {
-            skippedText = "\(skipped[0].app) was open, so \(skipped[0].item) stayed. It goes next week."
+            skippedText = "\(skipped[0].app) was open, so \(skipped[0].item) stayed." + (weekly ? " It goes next week." : "")
         } else if skipped.count > 1 {
-            skippedText = "\(skipped.count) items stayed because their apps were open. They go next week."
+            skippedText = "\(skipped.count) items stayed because their apps were open." + (weekly ? " They go next week." : "")
         }
         let show = Notifier.Action(id: "show", title: "Show in Sweep", opensApp: true)
         if run.waitingInTrash {
-            Notifier.post("Weekly Quick Clean: \(Fmt.gb(run.cleaned))",
+            Notifier.post("\(name): \(Fmt.gb(run.cleaned))",
                           skippedText ?? "Moved to the Trash: \(Self.cleanedList(run)). Free the space from here.",
-                          kind: "weekly",
+                          kind: kind,
                           actions: [Notifier.Action(id: "free", title: "Free \(Fmt.gb(run.trashedBytes))"), show])
         } else {
-            let next = nextAutoClean.map { " Next run: \(Fmt.slot($0))." } ?? ""
-            Notifier.post(run.cleaned > 0 ? "Weekly Quick Clean freed \(Fmt.gb(run.cleaned))" : "Weekly Quick Clean waited",
+            let next = weekly ? nextAutoClean.map { " Next run: \(Fmt.slot($0))." } ?? "" : ""
+            Notifier.post(run.cleaned > 0 ? "\(name) freed \(Fmt.gb(run.cleaned))" : "\(name) waited",
                           skippedText ?? "\(Fmt.gb(run.freeAfter)) free now.\(next)",
-                          kind: "weekly", actions: [show])
+                          kind: kind, actions: [show])
         }
     }
 
-    private static func touchesTrash(_ item: CleanupItem) -> Bool {
+    nonisolated private static func touchesTrash(_ item: CleanupItem) -> Bool {
         let trash = FS.home + "/.Trash"
         switch item.action {
         case .paths(let p), .contents(let p): return p.contains { $0 == trash || $0.hasPrefix(trash + "/") }
@@ -141,6 +151,10 @@ extension AppState {
         switch (kind, action) {
         case ("weekly", "free"):
             if let run = lastAutoRun { freeTrashed(run) }
+        case ("quick", "free"):
+            if let run = lastQuickRun ?? cleaning, run.origin == .quick { freeTrashed(run) }
+        case ("quick", _):
+            openMain(.quickClean)
         case ("weekly", _):
             openMain(.history)
         case ("scan", _):

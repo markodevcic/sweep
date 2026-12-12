@@ -339,3 +339,29 @@ struct ScreenHeader<Trailing: View>: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
 }
+
+/// A dark pill that opens a menu, for the weekly Quick Clean's day and time.
+struct PickerPill<Items: View>: View {
+    var label: String
+    var help: String
+    @ViewBuilder var items: Items
+
+    var body: some View {
+        Menu { items } label: {
+            HStack(spacing: 5) {
+                Text(label).font(Theme.ui(12, .semibold)).monospacedDigit()
+                Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold)).foregroundStyle(Theme.muted)
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 9).frame(height: 28)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Theme.field))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: 0x2A2F42)))
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help(help)
+    }
+}
