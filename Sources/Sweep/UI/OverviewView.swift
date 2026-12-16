@@ -25,7 +25,7 @@ struct OverviewView: View {
         .onAppear {
             state.refreshDisk()
             if state.usage.isEmpty { state.loadUsage() }
-            if state.presetEstimates.isEmpty { state.estimatePresets() }
+            state.refreshQuickEstimate()
         }
     }
 

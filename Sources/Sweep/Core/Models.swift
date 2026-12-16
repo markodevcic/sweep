@@ -245,6 +245,9 @@ enum Fmt {
 
     static func gb(_ b: Int64) -> String { bytes(b) }
 
+    /// "1 item", "3 items".
+    static func items(_ n: Int) -> String { "\(n) item\(n == 1 ? "" : "s")" }
+
     /// "Dec 10, 2026", always in English like the rest of the UI.
     static func day(_ d: Date) -> String { dayFormatter.string(from: d) }
     private static let dayFormatter: DateFormatter = {

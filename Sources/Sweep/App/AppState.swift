@@ -67,6 +67,29 @@ final class CleaningRun {
     var okCount: Int { statuses.filter { if case .ok = $0 { return true }; if case .partial = $0 { return true }; return false }.count }
     /// Part of the clean is still in the Trash, so the space isn't back yet.
     var waitingInTrash: Bool { mode == .trash && trashedBytes > 0 && !freed }
+
+    /// Why the skipped items stayed, when open apps held every one of them: "Spotify was open".
+    var skippedReason: String? {
+        guard failedCount > 0, skippedForApps.count == failedCount else { return nil }
+        var apps: [String] = []
+        for s in skippedForApps where !apps.contains(s.app) { apps.append(s.app) }
+        switch apps.count {
+        case 1: return "\(apps[0]) was open"
+        case 2: return "\(apps[0]) and \(apps[1]) were open"
+        default: return "\(apps.count) apps were open"
+        }
+    }
+
+    /// " · 1 skipped (Spotify was open)", or nothing when nothing was skipped.
+    var skippedSuffix: String {
+        guard failedCount > 0 else { return "" }
+        return " · \(failedCount) skipped" + (skippedReason.map { " (\($0))" } ?? "")
+    }
+
+    /// Nothing went, only because items were skipped: "Spotify was open, so 1 item stayed."
+    var nothingCleanedNote: String {
+        (skippedReason.map { "\($0), so " } ?? "") + Fmt.items(failedCount) + " stayed."
+    }
 }
 
 /// What the menu bar panel shows besides its home view.
@@ -166,6 +189,13 @@ final class AppState {
                 self?.scheduleAutoClean()
             }
         }
+        for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                let id = (note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier
+                let launched = note.name == NSWorkspace.didLaunchApplicationNotification
+                Task { @MainActor in self?.appChanged(id, launched: launched) }
+            }
+        }
         if Prefs.autoClean && Prefs.autoCleanSince == nil { Prefs.autoCleanSince = Date() }
         scheduleAutoClean()
         Task { @MainActor [weak self] in
@@ -190,7 +220,7 @@ final class AppState {
     func menuOpened() {
         refreshDisk()
         refreshTrashSize()
-        if presetEstimates.isEmpty { estimatePresets() }
+        refreshQuickEstimate()
     }
 
     /// Questions don't stay open once the panel closes; scans and results do.
@@ -314,6 +344,8 @@ final class AppState {
         scanDuration = Date().timeIntervalSince(scanStarted ?? Date())
         lastScan = Date()
         Prefs.lastScan = lastScan
+        // A whole scan measured every preset too, so Quick Clean's numbers follow it.
+        if !scanStopped { setQuickItems(items.filter { $0.preset != nil && Self.quickCleanTakes($0) }) }
         if scanFromMenu && !menuVisible {
             Notifier.post("Smart Scan found \(Fmt.gb(foundTotal))",
                           "Clean the safe items from the menu bar, or review everything in Sweep.", kind: "scan")
@@ -506,6 +538,7 @@ final class AppState {
         }.map(\.element.id))
         items.removeAll { cleanedIDs.contains($0.id) }
         selection.subtract(cleanedIDs)
+        quickItemsAfter(run, cleaned: cleanedIDs)
 
         let lines = run.items.enumerated().compactMap { i, item -> HistoryEntry.Line? in
             if run.statuses[i] == .pending || run.statuses[i] == .running { return nil }
@@ -549,8 +582,23 @@ final class AppState {
 
     // MARK: Quick Clean estimate
 
-    /// Sizes per preset from a light background scan, so Quick Clean shows numbers before any full scan.
-    var presetEstimates: [Preset: Int64] = [:]
+    /// What Quick Clean would take from every preset right now: only the items `quickCleanTakes`
+    /// keeps, the same rule a run uses. Measured by a light background scan or taken from a finished
+    /// Smart Scan, then kept current as cleans take items away.
+    var quickItems: [CleanupItem] = [] {
+        didSet { refreshOpenHolders() }
+    }
+    /// When `quickItems` was measured: nil before the first time, long ago after a setting changed
+    /// what a scan finds.
+    var quickItemsMeasured: Date?
+    var estimating = false
+    /// Bumped whenever `quickItems` changes, so a measurement that started before a clean or a scan
+    /// doesn't bring back what they changed.
+    @ObservationIgnored private var quickItemsVersion = 0
+    /// Open apps that hold one of `quickItems`, kept current as apps start and quit.
+    var openHolders: Set<String> = []
+    /// "Quit apps without asking" in Settings. Without it Quick Clean leaves what an open app holds.
+    var quitApps = Prefs.quitAppsWithoutAsking
     /// Size of ~/.Trash, only measured with Full Disk Access (reading it otherwise fails).
     var trashSize: Int64?
 
@@ -561,26 +609,68 @@ final class AppState {
             await MainActor.run { self.trashSize = size }
         }
     }
-    var estimating = false
+
+    /// Where the numbers show: measures when there are none yet or they are older than five minutes.
+    func refreshQuickEstimate() {
+        if let at = quickItemsMeasured, Date().timeIntervalSince(at) < 300 { return }
+        estimatePresets()
+    }
 
     func estimatePresets() {
         guard !estimating else { return }
         estimating = true
+        let version = quickItemsVersion
         Task {
             let found = await ScanEngine.run(settings: Prefs.scanSettings(), onlyPresets: Set(Preset.allCases),
                                              onPath: { _ in }, onCategoryStart: { _ in }, onItems: { _, _, _ in })
-            var sums: [Preset: Int64] = [:]
-            for i in found { if let p = i.preset { sums[p, default: 0] += i.size } }
-            presetEstimates = sums
             estimating = false
+            // A clean, a scan or a setting changed things while this measured: measure again from there.
+            guard version == quickItemsVersion else { estimatePresets(); return }
+            setQuickItems(found.filter(Self.quickCleanTakes))
         }
     }
 
-    func presetSize(_ p: Preset) -> Int64? {
-        if !items.isEmpty && !scanning {
-            return items.filter { $0.preset == p && $0.risk == .safe && !$0.isBlocked }.reduce(0) { $0 + $1.size }
+    /// A setting changed what a scan finds: measure again the next time the numbers show.
+    func quickEstimateOutdated() {
+        if quickItemsMeasured != nil { quickItemsMeasured = .distantPast }
+        quickItemsVersion += 1
+    }
+
+    private func setQuickItems(_ found: [CleanupItem]) {
+        quickItems = found
+        quickItemsMeasured = Date()
+        quickItemsVersion += 1
+    }
+
+    /// After a clean: what it took is gone, and a Quick Clean has just measured its presets again.
+    private func quickItemsAfter(_ run: CleaningRun, cleaned: Set<String>) {
+        var kept = quickItems
+        if run.origin == .quick || run.origin == .schedule {
+            let looked = Set(run.presets)
+            kept = kept.filter { item in item.preset.map { !looked.contains($0) } ?? true } + run.items
         }
-        return estimating && presetEstimates.isEmpty ? nil : (presetEstimates[p] ?? 0)
+        kept.removeAll { cleaned.contains($0.id) }
+        quickItems = kept
+        quickItemsVersion += 1
+    }
+
+    private func refreshOpenHolders() {
+        let open = Set(quickItems.flatMap(\.quitBundleIDs)).filter(Apps.isRunning)
+        if open != openHolders { openHolders = open }
+    }
+
+    /// An app started or quit: the estimate leaves out what it holds while it's open.
+    func appChanged(_ bundleID: String?, launched: Bool) {
+        guard let id = bundleID, quickItems.contains(where: { $0.quitBundleIDs.contains(id) }) else { return }
+        if launched { openHolders.insert(id) } else { openHolders.remove(id) }
+    }
+
+    /// What Quick Clean takes from a preset now: an item an open app holds stays, unless Settings
+    /// let Sweep quit the app first.
+    func presetSize(_ p: Preset) -> Int64? {
+        guard quickItemsMeasured != nil else { return nil }
+        return quickItems.filter { $0.preset == p && (quitApps || !$0.quitBundleIDs.contains(where: openHolders.contains)) }
+            .reduce(0) { $0 + $1.size }
     }
 
     var quickEstimate: Int64? {

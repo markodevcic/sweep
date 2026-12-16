@@ -79,6 +79,7 @@ extension AppState {
                               scope: "Weekly Quick Clean · " + Preset.allCases.filter(presets.contains).map(\.title).joined(separator: ", "),
                               freeBefore: Disk.info().free)
         run.origin = .schedule
+        run.presets = Preset.allCases.filter(presets.contains)
         cleaning = run
         lastAutoRun = run
         Task {

@@ -41,6 +41,10 @@ struct SettingsView: View {
             state.refreshDisk()
             loadFolderInfo()
         }
+        // These change what a scan finds, so Quick Clean measures its presets again.
+        .onChange(of: roots) { state.quickEstimateOutdated() }
+        .onChange(of: excluded) { state.quickEstimateOutdated() }
+        .onChange(of: inactiveDays) { state.quickEstimateOutdated() }
     }
 
     // MARK: Left column
@@ -163,7 +167,7 @@ struct SettingsView: View {
                 GradientSwitch(on: $login).onChange(of: login) { _, v in Prefs.launchAtLogin = v; login = Prefs.launchAtLogin }
             }
             row("Quit apps without asking", "e.g. Spotify before clearing its cache", last: true) {
-                GradientSwitch(on: $quitApps).onChange(of: quitApps) { _, v in Prefs.quitAppsWithoutAsking = v }
+                GradientSwitch(on: $quitApps).onChange(of: quitApps) { _, v in Prefs.quitAppsWithoutAsking = v; state.quitApps = v }
             }
         }
         .padding(.horizontal, 16).padding(.vertical, 6)

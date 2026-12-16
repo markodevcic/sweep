@@ -30,7 +30,7 @@ struct QuickCleanView: View {
             .padding(.horizontal, 24).padding(.top, 20).padding(.bottom, 24)
         }
         .animation(.easeInOut(duration: 0.35), value: phase)
-        .onAppear { if state.presetEstimates.isEmpty { state.estimatePresets() } }
+        .onAppear { state.refreshQuickEstimate() }
     }
 
     private var subtitle: String {
@@ -480,7 +480,7 @@ private struct QuickDoneHero: View {
     var body: some View {
         let nothing = run.okCount == 0
         let presets = run.presets.count
-        let skipped = run.failedCount > 0 ? " · \(run.failedCount) skipped" : ""
+        let skipped = run.skippedSuffix
         let duration = Fmt.duration((run.finished ?? Date()).timeIntervalSince(run.started))
         VStack(spacing: 18) {
             ZStack {
@@ -498,13 +498,13 @@ private struct QuickDoneHero: View {
                         .scaleEffect(shown ? 1 : 0.6).opacity(shown ? 1 : 0)
                     Text(nothing ? "Nothing" : Fmt.gb(run.cleaned)).font(Theme.number(32)).tracking(-1).foregroundStyle(Theme.accent)
                         .lineLimit(1).minimumScaleFactor(0.7)
-                    Text(nothing ? "TO CLEAN" : run.freed ? "FREED" : run.waitingInTrash ? "IN THE TRASH" : "DELETED")
+                    Text(nothing ? (run.failedCount > 0 ? "CLEANED" : "TO CLEAN") : run.freed ? "FREED" : run.waitingInTrash ? "IN THE TRASH" : "DELETED")
                         .font(Theme.ui(10.5)).tracking(1.1).foregroundStyle(Theme.muted)
                 }
             }
             .frame(width: 240, height: 240)
-            Text(nothing ? "Your presets hold nothing right now." + skipped
-                 : "\(run.okCount) item\(run.okCount == 1 ? "" : "s") from \(presets) preset\(presets == 1 ? "" : "s") · "
+            Text(nothing ? (run.failedCount > 0 ? run.nothingCleanedNote : "Your presets hold nothing right now.")
+                 : "\(Fmt.items(run.okCount)) from \(presets) preset\(presets == 1 ? "" : "s") · "
                    + (run.freed ? "deleted for good" : duration) + skipped)
                 .font(Theme.ui(12.5)).foregroundStyle(Theme.muted)
             if run.waitingInTrash {
@@ -512,7 +512,8 @@ private struct QuickDoneHero: View {
                     GradientButton(title: run.freeing ? "Freeing…" : "Free \(Fmt.gb(run.trashedBytes))", symbol: "trash",
                                    height: 44, fontSize: 14, padding: 22) { state.freeTrashed(run) }
                         .disabled(run.freeing)
-                    Text("Deletes only these \(run.okCount) items from the Trash. Or leave them there and put any back.")
+                    Text(run.okCount == 1 ? "Deletes only this item from the Trash. Or leave it there and put it back."
+                         : "Deletes only these \(run.okCount) items from the Trash. Or leave them there and put any back.")
                         .font(Theme.ui(11.5)).foregroundStyle(Theme.muted)
                         .multilineTextAlignment(.center).frame(maxWidth: 340)
                         .fixedSize(horizontal: false, vertical: true)

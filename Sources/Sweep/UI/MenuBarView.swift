@@ -595,22 +595,24 @@ private struct MenuCleanedPanel: View {
         let quick = run.origin == .quick
         let waiting = run.waitingInTrash
         let duration = Fmt.duration((run.finished ?? Date()).timeIntervalSince(run.started))
-        let skipped = run.failedCount > 0 ? " · \(run.failedCount) skipped" : ""
+        let skipped = run.skippedSuffix
         let remaining = state.foundTotal
         let risky = state.found(risk: .review) + state.found(risk: .caution)
         let nothing = run.cleaned == 0 && run.okCount == 0
         return VStack(alignment: .leading, spacing: 12) {
             if !waiting && !nothing { MenuDiskCard(pill: run.cleaned > 0 ? "+\(Fmt.gb(run.cleaned)) freed" : nil) }
-            ResultCard(title: nothing ? (quick ? "Nothing to clean" : "Nothing cleaned")
+            // "Nothing to clean" only when there was nothing; skipped items get "Nothing cleaned" and why.
+            ResultCard(title: nothing ? (quick && run.failedCount == 0 ? "Nothing to clean" : "Nothing cleaned")
                             : waiting ? "\(Fmt.gb(run.trashedBytes)) in the Trash" : "\(Fmt.gb(run.cleaned)) freed",
-                       subtitle: nothing && quick && run.failedCount == 0 ? "Your presets hold nothing right now."
-                            : (waiting ? "\(run.okCount) items moved there · \(duration)" : "\(run.okCount) items deleted · \(duration)") + skipped)
+                       subtitle: nothing && run.failedCount > 0 ? run.nothingCleanedNote
+                            : nothing && quick ? "Your presets hold nothing right now."
+                            : (waiting ? "\(Fmt.items(run.okCount)) moved there · \(duration)" : "\(Fmt.items(run.okCount)) deleted · \(duration)") + skipped)
             if waiting {
                 HStack(spacing: 10) {
                     SymbolBox(symbol: "trash", color: Color(hex: 0xA3A8BC), fill: Color(hex: 0x1C2030))
                     VStack(alignment: .leading, spacing: 1) {
                         Text("Free the space now?").font(Theme.ui(12, .semibold))
-                        Text("Deletes only these \(run.okCount) items from the Trash.").font(Theme.ui(11)).foregroundStyle(Theme.muted)
+                        Text(run.okCount == 1 ? "Deletes only this item from the Trash." : "Deletes only these \(run.okCount) items from the Trash.").font(Theme.ui(11)).foregroundStyle(Theme.muted)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer(minLength: 0)
@@ -782,7 +784,7 @@ private struct ResultCard: View {
             Text(title).font(Theme.number(28)).tracking(-0.6).foregroundStyle(Theme.accent)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text(subtitle).font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC))
-                .lineLimit(1).minimumScaleFactor(0.85)
+                .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.85)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 18).padding(.horizontal, 14)
