@@ -221,6 +221,8 @@ struct SettingsView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = list == \.excluded
         panel.allowsMultipleSelection = true
+        // Caches mostly live in hidden folders, like ~/.pub-cache.
+        panel.showsHiddenFiles = true
         panel.prompt = "Add"
         guard panel.runModal() == .OK else { return }
         let picked = panel.urls.map { FS.pretty($0.path) }

@@ -43,6 +43,12 @@ enum Prefs {
         set { d.set(newValue, forKey: "excluded") }
     }
 
+    /// Items unticked under a Quick Clean preset, by `CleanupItem.skipKey`.
+    static var skipped: Set<String> {
+        get { Set(d.stringArray(forKey: "skippedItems") ?? []) }
+        set { d.set(newValue.sorted(), forKey: "skippedItems") }
+    }
+
     static var inactiveDays: Int {
         get { d.object(forKey: "inactiveDays") as? Int ?? 30 }
         set { d.set(newValue, forKey: "inactiveDays") }

@@ -164,6 +164,10 @@ struct ItemRow: View {
                         Text(item.title).font(Theme.ui(13, .semibold)).lineLimit(1)
                         if let b = item.blockedReason { Chip(text: b) }
                         if let w = item.warning { Chip(text: w) }
+                        if item.preset != nil && item.isSkipped {
+                            Chip(text: "Left alone", color: Theme.muted)
+                                .help("Unticked on Quick Clean's page, so it isn't selected here either")
+                        }
                     }
                     Text(item.note).font(Theme.ui(11)).foregroundStyle(Theme.muted).lineLimit(1)
                     Text(item.location).font(Theme.mono(10)).foregroundStyle(Theme.dim)

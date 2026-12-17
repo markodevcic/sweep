@@ -203,8 +203,15 @@ struct CleanupItem: Identifiable, Hashable {
     var blockedReason: String? = nil
     /// Not pre-selected even when safe (e.g. a project you are working on).
     var autoSelect: Bool = true
+    /// The catalog entry that found it, e.g. "pub", when one entry gives one item.
+    var source: String? = nil
 
     var isBlocked: Bool { blockedReason != nil }
+    /// What "leave it alone" in Quick Clean remembers: the catalog entry, so it holds whatever
+    /// paths the entry finds, or else the item itself.
+    var skipKey: String { source ?? id }
+    /// Unticked on Quick Clean's page: no Quick Clean takes it and Smart Scan doesn't preselect it.
+    nonisolated var isSkipped: Bool { Prefs.skipped.contains(skipKey) }
 }
 
 enum DeleteMode: String, Codable, CaseIterable {

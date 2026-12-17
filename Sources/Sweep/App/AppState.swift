@@ -130,6 +130,14 @@ final class AppState {
     var quickPresets: Set<Preset> = Prefs.quickPresets {
         didSet { Prefs.quickPresets = quickPresets }
     }
+    /// Items unticked under a preset on Quick Clean's page. See `CleanupItem.isSkipped`.
+    var skipped: Set<String> = Prefs.skipped {
+        didSet { Prefs.skipped = skipped }
+    }
+
+    func toggleSkipped(_ item: CleanupItem) {
+        if skipped.contains(item.skipKey) { skipped.remove(item.skipKey) } else { skipped.insert(item.skipKey) }
+    }
     var deleteMode: DeleteMode = Prefs.deleteMode
     var menuBarIcon: Bool = Prefs.menuBarIcon
     let updater = Updater()
@@ -319,7 +327,7 @@ final class AppState {
                     guard let self, self.scanID == id else { return }
                     self.items += found
                     self.categoryFound[c, default: 0] += found.filter { !$0.isBlocked }.reduce(0) { $0 + $1.size }
-                    for i in found where i.risk == .safe && i.autoSelect && !i.isBlocked { self.selection.insert(i.id) }
+                    for i in found where i.risk == .safe && i.autoSelect && !i.isBlocked && !i.isSkipped { self.selection.insert(i.id) }
                     if done { self.categoryStatus[c] = .done }
                 })
             guard scanID == id else { return }
@@ -345,7 +353,7 @@ final class AppState {
         lastScan = Date()
         Prefs.lastScan = lastScan
         // A whole scan measured every preset too, so Quick Clean's numbers follow it.
-        if !scanStopped { setQuickItems(items.filter { $0.preset != nil && Self.quickCleanTakes($0) }) }
+        if !scanStopped { setQuickItems(items.filter { $0.preset != nil && Self.quickCleanCould($0) }) }
         if scanFromMenu && !menuVisible {
             Notifier.post("Smart Scan found \(Fmt.gb(foundTotal))",
                           "Clean the safe items from the menu bar, or review everything in Sweep.", kind: "scan")
@@ -361,7 +369,7 @@ final class AppState {
 
     /// What "Clean safe items" in the menu bar takes: the safe items a scan selects by itself.
     var menuSafeItems: [CleanupItem] {
-        items.filter { $0.risk == .safe && $0.autoSelect && !$0.isBlocked }
+        items.filter { $0.risk == .safe && $0.autoSelect && !$0.isBlocked && !$0.isSkipped }
     }
 
     func items(in c: CategoryID) -> [CleanupItem] {
@@ -582,9 +590,10 @@ final class AppState {
 
     // MARK: Quick Clean estimate
 
-    /// What Quick Clean would take from every preset right now: only the items `quickCleanTakes`
-    /// keeps, the same rule a run uses. Measured by a light background scan or taken from a finished
-    /// Smart Scan, then kept current as cleans take items away.
+    /// What Quick Clean could take from every preset right now: the items `quickCleanCould` keeps,
+    /// unticked ones included so its page can list them. A run takes those `quickCleanTakes` keeps.
+    /// Measured by a light background scan or taken from a finished Smart Scan, then kept current
+    /// as cleans take items away.
     var quickItems: [CleanupItem] = [] {
         didSet { refreshOpenHolders() }
     }
@@ -626,7 +635,7 @@ final class AppState {
             estimating = false
             // A clean, a scan or a setting changed things while this measured: measure again from there.
             guard version == quickItemsVersion else { estimatePresets(); return }
-            setQuickItems(found.filter(Self.quickCleanTakes))
+            setQuickItems(found.filter(Self.quickCleanCould))
         }
     }
 
@@ -647,7 +656,8 @@ final class AppState {
         var kept = quickItems
         if run.origin == .quick || run.origin == .schedule {
             let looked = Set(run.presets)
-            kept = kept.filter { item in item.preset.map { !looked.contains($0) } ?? true } + run.items
+            // Unticked items stayed where they were.
+            kept = kept.filter { item in item.isSkipped || (item.preset.map { !looked.contains($0) } ?? true) } + run.items
         }
         kept.removeAll { cleaned.contains($0.id) }
         quickItems = kept
@@ -669,7 +679,8 @@ final class AppState {
     /// let Sweep quit the app first.
     func presetSize(_ p: Preset) -> Int64? {
         guard quickItemsMeasured != nil else { return nil }
-        return quickItems.filter { $0.preset == p && (quitApps || !$0.quitBundleIDs.contains(where: openHolders.contains)) }
+        return quickItems.filter { $0.preset == p && !skipped.contains($0.skipKey)
+                                   && (quitApps || !$0.quitBundleIDs.contains(where: openHolders.contains)) }
             .reduce(0) { $0 + $1.size }
     }
 

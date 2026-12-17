@@ -191,6 +191,8 @@ private struct BigBolt: View {
 /// The eight presets: tick to include, with what each holds now.
 private struct QuickPresetList: View {
     @Environment(AppState.self) private var state
+    /// Presets showing their items.
+    @State private var open: Set<Preset> = []
 
     var body: some View {
         let picked = Preset.allCases.filter(state.quickPresets.contains)
@@ -207,8 +209,20 @@ private struct QuickPresetList: View {
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(Array(Preset.allCases.enumerated()), id: \.element) { i, p in
-                        PresetRow(preset: p, on: state.quickPresets.contains(p), size: state.presetSize(p), top: top) {
-                            if state.quickPresets.contains(p) { state.quickPresets.remove(p) } else { state.quickPresets.insert(p) }
+                        let found = state.quickItems.filter { $0.preset == p }
+                        let unticked = found.filter { state.skipped.contains($0.skipKey) }.count
+                        VStack(spacing: 2) {
+                            PresetRow(preset: p, on: state.quickPresets.contains(p), size: state.presetSize(p), top: top,
+                                      unticked: unticked, expanded: open.contains(p),
+                                      expand: { withAnimation(.easeOut(duration: 0.2)) {
+                                          if open.contains(p) { open.remove(p) } else { open.insert(p) }
+                                      } }) {
+                                if state.quickPresets.contains(p) { state.quickPresets.remove(p) } else { state.quickPresets.insert(p) }
+                            }
+                            if open.contains(p) {
+                                PresetItems(items: found.sorted { $0.size > $1.size }, presetOn: state.quickPresets.contains(p))
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            }
                         }
                         .rise(Double(i) * 0.035)
                     }
@@ -228,48 +242,137 @@ private struct PresetRow: View {
     var on: Bool
     var size: Int64?
     var top: Int64
+    /// Items unticked in this preset.
+    var unticked: Int
+    var expanded: Bool
+    var expand: () -> Void
+    var action: () -> Void
+    @State private var hover = false
+
+    var body: some View {
+        // The row and the arrow are two buttons side by side: a button inside another one hands
+        // its click to the outer one, so the arrow would tick the preset.
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 12) {
+                    CheckBox(on: on, size: 18)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(preset.title).font(Theme.ui(13, .medium)).lineLimit(1)
+                        if unticked > 0 {
+                            Text("\(unticked) left alone · " + preset.subtitle).font(Theme.ui(11)).foregroundStyle(Theme.amber).lineLimit(1)
+                        } else {
+                            Text(preset.subtitle).font(Theme.ui(11)).foregroundStyle(Theme.muted).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color(hex: 0x1E2231))
+                            if let size, size > 0 {
+                                Capsule().fill(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(hex: 0x3A3F55)))
+                                    .frame(width: max(3, g.size.width * Double(size) / Double(max(1, top))))
+                            }
+                        }
+                    }
+                    .frame(width: 120, height: 4)
+                    Group {
+                        if let size {
+                            Text(Fmt.gb(size)).font(Theme.number(13, .semibold))
+                                .foregroundStyle(on && size > 0 ? Theme.text : Color(hex: 0x7A8099))
+                        } else {
+                            ProgressView().controlSize(.mini)
+                        }
+                    }
+                    .frame(width: 64, alignment: .trailing)
+                }
+                .padding(.leading, 6).padding(.trailing, 8)
+                .frame(maxHeight: .infinity)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            Button(action: expand) {
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(expanded ? Theme.text : Theme.muted)
+                    .rotationEffect(.degrees(expanded ? 90 : 0))
+                    .frame(width: 26, height: 26)
+                    .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(expanded ? 0.06 : 0)))
+                    .padding(.trailing, 6)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(expanded ? "Hide items" : "Show items, untick what to leave alone")
+            .accessibilityLabel(expanded ? "Hide items" : "Show items")
+        }
+        .frame(height: 54)
+        .background(RoundedRectangle(cornerRadius: 9).fill(
+            on ? AnyShapeStyle(LinearGradient(colors: [Theme.mint.opacity(0.08), Theme.violet.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
+               : AnyShapeStyle(Color.white.opacity(hover ? 0.03 : 0))))
+        .onHover { hover = $0 }
+        .animation(.easeOut(duration: 0.2), value: on)
+    }
+}
+
+/// What a preset holds now, one tick each. Unticked items stay when Quick Clean runs, by hand
+/// or weekly, and Smart Scan doesn't preselect them.
+private struct PresetItems: View {
+    @Environment(AppState.self) private var state
+    var items: [CleanupItem]
+    var presetOn: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if state.quickItemsMeasured == nil {
+                note("Measuring…")
+            } else if items.isEmpty {
+                note("Nothing to clean here right now")
+            } else {
+                ForEach(items) { item in
+                    PresetItemRow(item: item, on: !state.skipped.contains(item.skipKey), presetOn: presetOn) {
+                        state.toggleSkipped(item)
+                    }
+                }
+            }
+        }
+        .padding(.leading, 36).padding(.trailing, 6).padding(.bottom, 8)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(Theme.ui(11)).foregroundStyle(Theme.muted)
+            .padding(.vertical, 6).padding(.horizontal, 6)
+    }
+}
+
+private struct PresetItemRow: View {
+    var item: CleanupItem
+    var on: Bool
+    var presetOn: Bool
     var action: () -> Void
     @State private var hover = false
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
-                CheckBox(on: on, size: 18)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(preset.title).font(Theme.ui(13, .medium)).lineLimit(1)
-                    Text(preset.subtitle).font(Theme.ui(11)).foregroundStyle(Theme.muted).lineLimit(1)
+            HStack(spacing: 10) {
+                CheckBox(on: on, size: 14)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(item.title).font(Theme.ui(12, .medium)).lineLimit(1)
+                        .foregroundStyle(on ? Theme.text : Theme.muted)
+                    Text(item.location).font(Theme.ui(10)).foregroundStyle(Theme.dim).lineLimit(1).truncationMode(.middle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                GeometryReader { g in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color(hex: 0x1E2231))
-                        if let size, size > 0 {
-                            Capsule().fill(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Color(hex: 0x3A3F55)))
-                                .frame(width: max(3, g.size.width * Double(size) / Double(max(1, top))))
-                        }
-                    }
-                }
-                .frame(width: 120, height: 4)
-                Group {
-                    if let size {
-                        Text(Fmt.gb(size)).font(Theme.number(13, .semibold))
-                            .foregroundStyle(on && size > 0 ? Theme.text : Color(hex: 0x7A8099))
-                    } else {
-                        ProgressView().controlSize(.mini)
-                    }
-                }
-                .frame(width: 64, alignment: .trailing)
+                Text(Fmt.gb(item.size)).font(Theme.number(12, .semibold))
+                    .foregroundStyle(on && presetOn ? Color(hex: 0xC9CDDC) : Color(hex: 0x6F7590))
+                    .strikethrough(!on, color: Color(hex: 0x6F7590))
             }
             .padding(.horizontal, 6)
-            .frame(height: 54)
-            .background(RoundedRectangle(cornerRadius: 9).fill(
-                on ? AnyShapeStyle(LinearGradient(colors: [Theme.mint.opacity(0.08), Theme.violet.opacity(0.04)], startPoint: .leading, endPoint: .trailing))
-                   : AnyShapeStyle(Color.white.opacity(hover ? 0.03 : 0))))
+            .frame(height: 36)
+            .background(RoundedRectangle(cornerRadius: 7).fill(Color.white.opacity(hover ? 0.03 : 0)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .onHover { hover = $0 }
-        .animation(.easeOut(duration: 0.2), value: on)
+        .help(on ? "Untick to leave it alone" : "Left alone by Quick Clean · tick to clean it again")
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -96,6 +96,11 @@ extension AppState {
     /// What Quick Clean takes, on schedule or from the menu bar: Safe items a scan would pick by
     /// itself. Emptying the user's own Trash is never part of it.
     nonisolated static func quickCleanTakes(_ item: CleanupItem) -> Bool {
+        quickCleanCould(item) && !item.isSkipped
+    }
+
+    /// What Quick Clean would take if nothing were unticked. Its page lists these under each preset.
+    nonisolated static func quickCleanCould(_ item: CleanupItem) -> Bool {
         item.risk == .safe && item.autoSelect && !item.isBlocked && !touchesTrash(item)
     }
 

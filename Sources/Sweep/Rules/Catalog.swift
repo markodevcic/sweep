@@ -171,6 +171,7 @@ struct CatalogRule: ScanRule {
                                        size: total, risk: d.risk ?? .safe,
                                        lastUsed: paths.compactMap(FS.modified).max(), preset: d.preset, action: action)
                 item.warning = busy
+                if !(d.perMatch ?? false) { item.source = d.id }
                 if let ids = d.quitBundleIDs {
                     item.quitBundleIDs = ids.filter(Apps.isRunning)
                     if let id = item.quitBundleIDs.first { item.warning = "\(Apps.name(bundleID: id) ?? id) is running" }
