@@ -541,14 +541,16 @@ private struct ScanBar: View {
 }
 
 /// Radar from the design: three rings, crosshair, a 60° sweep that brightens towards the rim,
-/// five blinking blips and a pulse growing from the core.
+/// five blips that light up as the line passes them and a pulse growing from the core.
 struct RadarView: View {
     var active: Bool
 
-    private static let blips: [(CGFloat, CGFloat, CGFloat, Color, Double)] = [
-        (205, 92, 4, Theme.violet, 0), (96, 210, 6, Theme.amber, 1.6), (230, 200, 3, Theme.mint, 0.9),
-        (80, 96, 5, Theme.blue, 2.3), (170, 245, 3.5, Theme.coral, 2.0)
+    private static let blips: [(CGFloat, CGFloat, CGFloat, Color)] = [
+        (205, 92, 4, Theme.violet), (96, 210, 6, Theme.amber), (230, 200, 3, Theme.mint),
+        (80, 96, 5, Theme.blue), (170, 245, 3.5, Theme.coral)
     ]
+    /// One turn of the line, in seconds.
+    private static let turn = 3.0
 
     var body: some View {
         TimelineView(.animation(paused: !active)) { tl in
@@ -566,7 +568,7 @@ struct RadarView: View {
 
                 if active {
                     // Leading edge, clockwise from 12 o'clock; the wedge trails it by 60°.
-                    let beam = (t.truncatingRemainder(dividingBy: 3) / 3) * 2 * .pi + .pi / 3
+                    let beam = (t.truncatingRemainder(dividingBy: Self.turn) / Self.turn) * 2 * .pi + .pi / 3
                     var wedge = Path()
                     wedge.move(to: c)
                     wedge.addArc(center: c, radius: 140 * k, startAngle: .radians(beam - .pi / 3 - .pi / 2),
@@ -580,13 +582,24 @@ struct RadarView: View {
                     ctx.stroke(line, with: .color(Theme.mint), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
 
-                for (x, y, r, color, begin) in Self.blips {
-                    // Opacity 0 → 1 → 0.3 over 3 s, each blip offset by `begin`.
-                    let p = active ? ((t - begin).truncatingRemainder(dividingBy: 3) + 3).truncatingRemainder(dividingBy: 3) / 3 : 1
-                    let o = p < 0.5 ? p * 2 : 1 - 1.4 * (p - 0.5)
+                let beam = active ? (t.truncatingRemainder(dividingBy: Self.turn) / Self.turn) * 2 * .pi + .pi / 3 : 0
+                for (x, y, r, color) in Self.blips {
+                    // Lights up the moment the line crosses it, then fades over the rest of the turn.
+                    // Angles run clockwise from 12 o'clock, like the line's.
+                    let angle = atan2(x - 150, 150 - y)
+                    let since = active ? (beam - angle).truncatingRemainder(dividingBy: 2 * .pi) : 0
+                    let p = active ? (since < 0 ? since + 2 * .pi : since) / (2 * .pi) : 1
+                    let o = 0.12 + 0.88 * pow(1 - p, 2.2)
                     let pt = CGPoint(x: c.x + (x - 150) * k, y: c.y + (y - 150) * k)
-                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r * k, y: pt.y - r * k, width: r * 2 * k, height: r * 2 * k)),
-                             with: .color(color.opacity(o)))
+                    if active && p < 0.25 {
+                        // A short ring as it is hit.
+                        let g = (r + 10 * p / 0.25) * k
+                        ctx.stroke(Path(ellipseIn: CGRect(x: pt.x - g, y: pt.y - g, width: g * 2, height: g * 2)),
+                                   with: .color(color.opacity(0.6 * (1 - p / 0.25))), lineWidth: 1.5)
+                    }
+                    let rr = r * k * (1 + 0.35 * pow(1 - p, 6))
+                    ctx.fill(Path(ellipseIn: CGRect(x: pt.x - rr, y: pt.y - rr, width: rr * 2, height: rr * 2)),
+                             with: .color(color.opacity(active ? o : 0.3)))
                 }
 
                 ctx.fill(circle(36 * k), with: .color(Theme.bg))
