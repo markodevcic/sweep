@@ -28,8 +28,7 @@ struct SettingsView: View {
                     VStack(spacing: 16) {
                         behaviour.rise(0.05)
                         customRules.rise(0.08)
-                        AskClaudeTeaser().rise(0.1)
-                        UpdatesCard().rise(0.12)
+                        UpdatesCard().rise(0.1)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -380,48 +379,6 @@ private struct NumberField: View {
     private func commit() {
         if let n = Int(text.filter(\.isNumber)) { value = min(max(n, range.lowerBound), range.upperBound) }
         text = "\(value)"
-    }
-}
-
-/// Placeholder card for the planned "ask Claude" feature, with the design's moving shine.
-private struct AskClaudeTeaser: View {
-    var body: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "sparkles").font(.system(size: 16, weight: .medium)).foregroundStyle(Color(hex: 0xB4AAFF))
-                .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: 10).fill(Theme.violet.opacity(0.18)))
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text("Ask Claude about unknown folders").font(Theme.ui(13, .semibold))
-                    Text("v2 · SOON").font(Theme.ui(10, .bold)).foregroundStyle(Color(hex: 0xC9C2FF))
-                        .padding(.horizontal, 7).padding(.vertical, 2)
-                        .background(Capsule().fill(Theme.violet.opacity(0.2)))
-                }
-                (Text("For large folders Sweep doesn't recognize, it sends only the name and structure (no file contents) to your local ")
-                    + Text("claude -p").font(Theme.mono(11)).foregroundColor(Color(hex: 0xC9C2FF))
-                    + Text(", using your Max plan."))
-                    .font(Theme.ui(11)).foregroundStyle(Color(hex: 0xA3A8BC)).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(16)
-        .background {
-            TimelineView(.animation) { tl in
-                GeometryReader { g in
-                    // background-position slides 600 px every 4 s.
-                    let t = tl.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 4) / 4
-                    let shift = -300 + 600 * t
-                    let base = Color(hex: 0x17142A), hi = Color(hex: 0x1C1836)
-                    LinearGradient(stops: [.init(color: base, location: 0), .init(color: hi, location: 0.4), .init(color: base, location: 0.6),
-                                           .init(color: base, location: 1)],
-                                   startPoint: UnitPoint(x: (shift) / g.size.width, y: 0.3),
-                                   endPoint: UnitPoint(x: (shift + 600) / g.size.width, y: 0.7))
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 14))
-        }
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.violet.opacity(0.4), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }
 
