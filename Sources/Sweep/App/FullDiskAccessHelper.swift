@@ -124,7 +124,7 @@ final class FullDiskAccessHelper {
     private func showPanel() {
         if panel == nil {
             let host = NSHostingView(rootView: HelperCard(model: model) { [weak self] in self?.stop() })
-            let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 380, height: 140),
+            let p = NSPanel(contentRect: NSRect(origin: .zero, size: host.fittingSize),
                             styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.isFloatingPanel = true
             p.level = .floating
@@ -134,7 +134,6 @@ final class FullDiskAccessHelper {
             p.hasShadow = true
             p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
             p.contentView = host
-            p.setContentSize(host.fittingSize)
             panel = p
         }
         // Until System Settings shows up, wait near the right edge of the screen.
@@ -307,26 +306,27 @@ private struct StepList: View {
     private func name(_ s: String) -> Text { Text(s).font(Theme.ui(12, .semibold)).foregroundColor(Theme.text) }
 }
 
+/// Loops with phaseAnimator, which moves only the arrow. An endless withAnimation would also take
+/// in the card's first layout, and the text would keep sliding along.
 private struct BouncingArrow: View {
     var side: HelperModel.Side
-    @State private var bounce = false
 
     var body: some View {
         let symbol = side == .right ? "arrow.left" : side == .left ? "arrow.right" : "arrow.up"
-        let d: CGFloat = bounce ? -5 : 0
         Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.mint)
-            .offset(x: side == .right ? d : side == .left ? -d : 0, y: side == .below ? d : 0)
-            .onAppear { withAnimation(.easeInOut(duration: 0.6).repeatForever(autoreverses: true)) { bounce = true } }
+            .phaseAnimator([CGFloat(0), -5]) { arrow, d in
+                arrow.offset(x: side == .right ? d : side == .left ? -d : 0, y: side == .below ? d : 0)
+            } animation: { _ in .easeInOut(duration: 0.6) }
     }
 }
 
 private struct DashedPulse: View {
-    @State private var on = false
     var body: some View {
         RoundedRectangle(cornerRadius: 18)
-            .strokeBorder(Theme.mint.opacity(on ? 0.35 : 0.8), style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
-            .scaleEffect(on ? 1.04 : 0.96)
-            .onAppear { withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { on = true } }
+            .strokeBorder(Theme.mint, style: StrokeStyle(lineWidth: 1.5, dash: [4, 4]))
+            .phaseAnimator([false, true]) { frame, on in
+                frame.opacity(on ? 0.35 : 0.8).scaleEffect(on ? 1.04 : 0.96)
+            } animation: { _ in .easeInOut(duration: 1.1) }
     }
 }
 
