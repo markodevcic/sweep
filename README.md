@@ -16,7 +16,8 @@ approve.
   space, when the next weekly Quick Clean runs and new versions. Quick Clean, its presets
   and Smart Scan run right in its panel, and so does ⌘⌥K; only the buttons marked ↗ open
   the window. Quit Sweep completely with the power button in its panel.
-- **History** keeps track of what was cleaned and how much space came back.
+- **History** keeps track of what was cleaned, how free space changed and what still waits in
+  the Trash. Space comes back only once cleaned items leave the Trash.
 
 ## Install
 
@@ -29,8 +30,13 @@ approve.
    Touch ID. macOS asks only this once.
 4. Follow Sweep's first step: it asks for **Full Disk Access**, so it can see caches in
    protected folders such as Mail, Safari and other apps' containers. Sweep opens System
-   Settings and shows its icon next to the list, so you only have to drag it in and switch
-   it on. Then restart Sweep when macOS asks.
+   Settings and shows next to it what to do:
+   - **macOS 27.3 or later:** click **Full Disk Access** in the list (not Files & Folders),
+     click **+** and choose Sweep in Applications. Then click **Bypass System Protections**,
+     confirm each point and click **Turn On Full Disk Access**.
+   - **Earlier versions:** drag the Sweep icon from the card into the list and switch it on.
+
+   If macOS asks to quit Sweep, let it. Sweep opens again by itself.
 
 Requires macOS 14 Sonoma or later, on Apple silicon or Intel.
 

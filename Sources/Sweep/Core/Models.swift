@@ -219,6 +219,24 @@ enum DeleteMode: String, Codable, CaseIterable {
     var label: String { self == .trash ? "Move to Trash" : "Delete permanently" }
 }
 
+/// Something a cleanup moved to the Trash. Its file number tells it from another item that
+/// takes the same name there later.
+struct TrashedItem: Codable, Hashable, Sendable {
+    var path: String
+    var file: UInt64
+
+    init?(_ path: String) {
+        guard let file = FS.fileNumber(path) else { return nil }
+        self.path = path
+        self.file = file
+    }
+
+    /// Still in the Trash, and still the same item.
+    var isThere: Bool {
+        (path.contains("/.Trash/") || path.contains("/.Trashes/")) && FS.fileNumber(path) == file
+    }
+}
+
 struct HistoryEntry: Codable, Identifiable {
     struct Line: Codable, Hashable {
         var title: String
@@ -226,6 +244,9 @@ struct HistoryEntry: Codable, Identifiable {
         var size: Int64
         var ok: Bool
         var error: String?
+        /// Where it went in the Trash. Nil when it was deleted for good, and in entries from
+        /// before Sweep 1.2.1, which didn't keep it.
+        var trashed: [TrashedItem]? = nil
     }
 
     var id = UUID()

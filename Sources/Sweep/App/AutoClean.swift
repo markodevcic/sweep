@@ -133,9 +133,8 @@ extension AppState {
     }
 
     nonisolated private static func touchesTrash(_ item: CleanupItem) -> Bool {
-        let trash = FS.home + "/.Trash"
         switch item.action {
-        case .paths(let p), .contents(let p): return p.contains { $0 == trash || $0.hasPrefix(trash + "/") }
+        case .paths(let p), .contents(let p): return p.contains { $0 == FS.trash || $0.hasPrefix(FS.trash + "/") }
         case .commands: return false
         }
     }

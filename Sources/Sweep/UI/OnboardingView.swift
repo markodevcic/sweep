@@ -52,21 +52,23 @@ struct OnboardingView: View {
                     GhostButton(title: "Continue without it", height: 40, fontSize: 13, padding: 16, radius: 10) { finish(scan: false) }
                 }
             }
-            if !granted && state.fullDiskAccessAsked {
+            if !granted && state.fullDiskAccessNeedsRestart {
                 HStack(spacing: 10) {
-                    Text("Switched it on but still Waiting? macOS applies it after Sweep restarts.")
+                    Text("Full Disk Access is on. macOS applies it after Sweep restarts.")
                         .font(Theme.ui(11)).foregroundStyle(Color(hex: 0xA3A8BC))
                     GhostButton(title: "Restart Sweep", height: 26, fontSize: 11, padding: 10, radius: 7) { Disk.relaunch() }
                 }
                 .transition(.opacity)
             } else {
                 Text(granted ? "Full Disk Access is on. You can change it any time in System Settings."
+                             : Disk.fullDiskAccessByHand
+                             ? "Opens Privacy & Security and shows the steps next to it. Sweep comes back once it's on."
                              : "Opens Full Disk Access with a Sweep icon to drag into the list. Sweep comes back once it's on.")
                     .font(Theme.ui(11)).foregroundStyle(Theme.muted)
             }
         }
         .animation(.spring(response: 0.4), value: granted)
-        .animation(.easeOut(duration: 0.25), value: state.fullDiskAccessAsked)
+        .animation(.easeOut(duration: 0.25), value: state.fullDiskAccessNeedsRestart)
     }
 
     private func chooseFolders() {

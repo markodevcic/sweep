@@ -1,5 +1,4 @@
 import AppKit
-import Charts
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -25,8 +24,9 @@ struct HistoryView: View {
                 ScrollView {
                     VStack(spacing: 16) {
                         stats(h)
+                        if h.contains(where: { $0.mode == .trash }) { TrashNotice().rise(0.08) }
                         HStack(alignment: .top, spacing: 16) {
-                            FreeSpaceChart(entries: h).rise(0.1)
+                            FreeSpaceChart(entries: h, freeNow: state.disk.free).rise(0.1)
                             largest(h).frame(width: 360).rise(0.15)
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -37,36 +37,34 @@ struct HistoryView: View {
                 .scrollIndicators(.never)
             }
         }
+        .onAppear {
+            state.refreshDisk()
+            state.refreshTrash()
+        }
     }
 
     // MARK: Stats
 
     private func stats(_ h: [HistoryEntry]) -> some View {
         let total = h.reduce(Int64(0)) { $0 + $1.cleaned }
-        let biggest = h.flatMap(\.lines).filter(\.ok).max { $0.size < $1.size }
+        let toTrash = h.filter { $0.mode == .trash }.reduce(Int64(0)) { $0 + $1.cleaned }
+        let t = state.trash
         return HStack(spacing: 12) {
-            stat("Total freed", highlight: true, delay: 0) {
-                Text(Fmt.gb(total)).font(Theme.number(28)).tracking(-0.5)
-            }
-            stat("Cleanups", delay: 0.05) { Text("\(h.count)").font(Theme.number(28)) }
-            stat("Free now", delay: 0.1) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(Fmt.gb(state.disk.free)).font(Theme.number(28))
-                    Text("+" + Fmt.gb(total)).font(Theme.ui(13, .semibold)).foregroundStyle(Theme.riskColor(.safe))
-                }
-            }
-            stat("Largest item", delay: 0.15) {
-                Text(biggest.map { "\($0.title) · \(Fmt.gb($0.size))" } ?? "—")
-                    .font(Theme.number(18)).lineLimit(1).minimumScaleFactor(0.75).truncationMode(.tail)
-                    .padding(.top, 6)
-            }
+            stat("Cleaned in total", Fmt.gb(total),
+                 note: toTrash == 0 ? "Deleted for good" : toTrash == total ? "Moved to the Trash" : "\(Fmt.gb(toTrash)) of it moved to the Trash",
+                 highlight: true, delay: 0)
+            stat("Cleanups", "\(h.count)", note: h.last.map { "Since \(Fmt.day($0.date))" } ?? "", delay: 0.05)
+            stat("In the Trash now", t.count == 0 ? "Empty" : t.size.map(Fmt.gb) ?? Fmt.items(t.count),
+                 note: t.count == 0 ? "Nothing takes up space there" : "Still takes up space", warn: t.count > 0, delay: 0.1)
+            stat("Free now", Fmt.gb(state.disk.free), note: "of \(Fmt.gb(state.disk.total))", delay: 0.15)
         }
     }
 
-    private func stat<V: View>(_ label: String, highlight: Bool = false, delay: Double, @ViewBuilder value: () -> V) -> some View {
+    private func stat(_ label: String, _ value: String, note: String, highlight: Bool = false, warn: Bool = false, delay: Double) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(label).font(Theme.ui(11)).foregroundStyle(Color(hex: 0xA3A8BC))
-            value()
+            Text(value).font(Theme.number(28)).tracking(-0.5).lineLimit(1).minimumScaleFactor(0.7)
+            Text(note).font(Theme.ui(11)).foregroundStyle(warn ? Theme.amber : Theme.muted).lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(.horizontal, 16).padding(.vertical, 14)
@@ -104,7 +102,8 @@ struct HistoryView: View {
                 Text("SCOPE").frame(maxWidth: .infinity, alignment: .leading)
                 Text("ITEMS").frame(width: 70, alignment: .leading)
                 Text("MODE").frame(width: 100, alignment: .leading)
-                Text("FREED").frame(width: 110, alignment: .trailing)
+                Text("CLEANED").frame(width: 90, alignment: .trailing)
+                Text("FREE AFTER").frame(width: 110, alignment: .trailing)
             }
             .tableHeader()
             ForEach(Array(h.enumerated()), id: \.element.id) { i, e in
@@ -119,10 +118,11 @@ struct HistoryView: View {
                                 Text(Fmt.day(e.date)).font(Theme.ui(12, .medium))
                             }
                             .frame(width: 150, alignment: .leading)
-                            Text(e.scope).font(Theme.ui(12)).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+                            Text(e.scope).font(Theme.ui(12)).lineLimit(1).padding(.trailing, 16).frame(maxWidth: .infinity, alignment: .leading)
                             Text("\(e.okCount)").font(Theme.ui(12)).frame(width: 70, alignment: .leading)
                             ModePill(mode: e.mode).frame(width: 100, alignment: .leading)
-                            Text(Fmt.gb(e.cleaned)).font(Theme.number(14)).frame(width: 110, alignment: .trailing)
+                            Text(Fmt.gb(e.cleaned)).font(Theme.number(14)).frame(width: 90, alignment: .trailing)
+                            Text(Fmt.gb(e.freeAfter)).font(Theme.ui(12)).foregroundStyle(Color(hex: 0xA3A8BC)).frame(width: 110, alignment: .trailing)
                         }
                         .contentShape(Rectangle())
                     }
@@ -203,90 +203,5 @@ private struct TableRow<Content: View>: View {
 private extension View {
     func tableHeader() -> some View {
         font(Theme.ui(10, .semibold)).tracking(1).foregroundStyle(Theme.muted)
-    }
-}
-
-/// Free space before the first cleanup and after each one. Each step is a flat
-/// segment with its label underneath, like the design.
-private struct FreeSpaceChart: View {
-    var entries: [HistoryEntry]
-    @State private var reveal: CGFloat = 0
-
-    struct Step: Identifiable {
-        let id: Int
-        let label: String
-        let gb: Double
-    }
-
-    struct Vertex: Identifiable {
-        let id: Int
-        let x: Double
-        let gb: Double
-    }
-
-    var body: some View {
-        let chron = Array(entries.suffix(8).reversed())
-        let steps = [Step(id: 0, label: "Before", gb: Double(chron.first?.freeBefore ?? 0) / 1e9)]
-            + chron.enumerated().map { i, e in
-                Step(id: i + 1, label: chron.count <= 6 ? "Cleanup \(Character(UnicodeScalar(65 + i)!))" : Fmt.day(e.date),
-                     gb: Double(e.freeAfter) / 1e9)
-            }
-        // Two vertices per step, so the rise between steps is a short slope.
-        let vertices = steps.flatMap { s in
-            [Vertex(id: s.id * 2, x: Double(s.id) + 0.06, gb: s.gb), Vertex(id: s.id * 2 + 1, x: Double(s.id) + 0.97, gb: s.gb)]
-        }
-        let colors = steps.indices.map { i in i == 0 ? Theme.coral : i == steps.count - 1 ? Theme.violet : Theme.mint }
-        let top = max(steps.map(\.gb).max() ?? 1, 1)
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Free space").font(Theme.ui(13, .semibold))
-                Spacer()
-                Text(Fmt.day(chron.last?.date ?? Date())).font(Theme.ui(11)).foregroundStyle(Theme.muted)
-            }
-            Chart {
-                ForEach(vertices) { v in
-                    AreaMark(x: .value("Step", v.x), y: .value("Free", v.gb))
-                        .foregroundStyle(LinearGradient(colors: [Theme.mint.opacity(0.35), Theme.mint.opacity(0)], startPoint: .top, endPoint: .bottom))
-                    LineMark(x: .value("Step", v.x), y: .value("Free", v.gb))
-                        .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
-                        .foregroundStyle(LinearGradient(stops: [.init(color: Theme.coral, location: 0), .init(color: Theme.mint, location: 0.4),
-                                                                .init(color: Theme.violet, location: 1)], startPoint: .leading, endPoint: .trailing))
-                }
-                ForEach(steps) { s in
-                    PointMark(x: .value("Step", Double(s.id) + 0.06), y: .value("Free", s.gb))
-                        .symbolSize(80)
-                        .foregroundStyle(colors[s.id])
-                        .annotation(position: s.gb > top * 0.8 ? .bottomTrailing : .topTrailing, alignment: .leading, spacing: 4) {
-                            Text(Fmt.gb(Int64(s.gb * 1e9))).font(Theme.number(12)).foregroundStyle(Theme.text)
-                        }
-                }
-            }
-            .chartXScale(domain: 0...Double(steps.count))
-            .chartYScale(domain: 0...(top * 1.08))
-            .chartYAxis {
-                AxisMarks(position: .leading) { v in
-                    AxisGridLine().foregroundStyle(Color(hex: 0x1E2232))
-                    AxisValueLabel { if let d = v.as(Double.self) { Text("\(Int(d))").font(Theme.ui(10)).foregroundStyle(Theme.muted) } }
-                }
-            }
-            .chartXAxis {
-                AxisMarks(values: steps.map { Double($0.id) + 0.5 }) { v in
-                    AxisValueLabel {
-                        if let x = v.as(Double.self), let s = steps.first(where: { Double($0.id) + 0.5 == x }) {
-                            Text(s.label).font(Theme.ui(10)).foregroundStyle(Theme.muted)
-                        }
-                    }
-                }
-            }
-            .frame(height: 220)
-            .mask(alignment: .leading) {
-                GeometryReader { g in Rectangle().frame(width: g.size.width * reveal) }
-            }
-            .onAppear { withAnimation(.timingCurve(0.16, 1, 0.3, 1, duration: 1.6)) { reveal = 1 } }
-        }
-        .padding(.horizontal, 18).padding(.vertical, 16)
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.card))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.border))
     }
 }

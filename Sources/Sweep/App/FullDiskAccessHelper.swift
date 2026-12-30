@@ -4,8 +4,9 @@ import SwiftUI
 
 /// macOS has no API to request Full Disk Access: the user has to switch it on in System Settings.
 /// This makes that as short as possible: it opens the right pane, floats a small card next to
-/// System Settings with a Sweep icon to drag into the list, and brings Sweep back by itself once
-/// access is on.
+/// System Settings that says what to do there, and brings Sweep back by itself once access is on.
+/// Up to macOS 27.2 the card has a Sweep icon to drag into the list; later ones take no dragged
+/// apps, so it lists the steps instead.
 @MainActor
 final class FullDiskAccessHelper {
     static let shared = FullDiskAccessHelper()
@@ -15,18 +16,24 @@ final class FullDiskAccessHelper {
     private var started = Date()
     private var sawSettings = false
     private var missingTicks = 0
+    private var ticks = 0
+    private var checking = false
     private weak var state: AppState?
     private let model = HelperModel()
 
+    /// The card is up, so someone is changing Full Disk Access right now.
+    var isActive: Bool { timer != nil }
+
     func start(_ state: AppState) {
         self.state = state
-        state.fullDiskAccessAsked = true
-        Disk.openFullDiskAccessSettings()
+        if !Demo.enabled { Disk.openFullDiskAccessSettings() }
         started = Date()
         sawSettings = false
         missingTicks = 0
+        ticks = 0
         model.dropped = false
         model.granted = false
+        model.restarting = false
         showPanel()
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
@@ -48,6 +55,8 @@ final class FullDiskAccessHelper {
             granted()
             return
         }
+        ticks += 1
+        if ticks % 4 == 0 { checkFreshProcess() }
         if let frame = settingsWindowFrame() {
             sawSettings = true
             missingTicks = 0
@@ -60,6 +69,33 @@ final class FullDiskAccessHelper {
             stop()
         }
         if Date().timeIntervalSince(started) > 15 * 60 { stop() }
+    }
+
+    /// This process may only get access after a restart, so ask what a new one would have.
+    private func checkFreshProcess() {
+        guard !checking else { return }
+        checking = true
+        Task {
+            let on = await Disk.freshProcessHasFullDiskAccess()
+            checking = false
+            guard on, isActive else { return }
+            if Disk.hasFullDiskAccess { granted() } else { grantedAfterRestart() }
+        }
+    }
+
+    private func grantedAfterRestart() {
+        timer?.invalidate()
+        timer = nil
+        state?.fullDiskAccessNeedsRestart = true
+        let restart = state?.canRestart ?? false
+        model.restarting = restart
+        withAnimation(.spring(response: 0.35)) { model.granted = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak self] in
+            self?.panel?.orderOut(nil)
+            self?.panel = nil
+            // Something may have started meanwhile; Settings then offers the restart.
+            if restart, self?.state?.canRestart == true { Disk.relaunch() } else { Self.bringSweepForward() }
+        }
     }
 
     private func granted() {
@@ -161,6 +197,8 @@ final class HelperModel {
     var side: Side = .right
     var dropped = false
     var granted = false
+    /// Access is on and Sweep restarts to use it.
+    var restarting = false
 }
 
 // MARK: Card
@@ -170,6 +208,28 @@ private struct HelperCard: View {
     var close: () -> Void
 
     var body: some View {
+        Group {
+            if Disk.fullDiskAccessByHand && !model.granted { StepList(side: model.side) } else { dragOrDone }
+        }
+        .padding(.horizontal, 18).padding(.vertical, 16)
+        .background(RoundedRectangle(cornerRadius: 14).fill(LinearGradient(
+            colors: [Color(hex: 0x18162C), Color(hex: 0x10121A)], startPoint: .top, endPoint: .bottom)))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0x2A2F45)))
+        .overlay(alignment: .topTrailing) {
+            if !model.granted {
+                Button(action: close) {
+                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
+                        .frame(width: 22, height: 22).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).padding(6).help("Close")
+            }
+        }
+        .foregroundStyle(Theme.text)
+        .preferredColorScheme(.dark)
+        .fixedSize()
+    }
+
+    private var dragOrDone: some View {
         HStack(spacing: 14) {
             if model.side != .left { BouncingArrow(side: model.side) }
             ZStack {
@@ -196,22 +256,6 @@ private struct HelperCard: View {
             .frame(width: 200, alignment: .leading)
             if model.side == .left { BouncingArrow(side: .left) }
         }
-        .padding(.horizontal, 18).padding(.vertical, 16)
-        .background(RoundedRectangle(cornerRadius: 14).fill(LinearGradient(
-            colors: [Color(hex: 0x18162C), Color(hex: 0x10121A)], startPoint: .top, endPoint: .bottom)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(hex: 0x2A2F45)))
-        .overlay(alignment: .topTrailing) {
-            if !model.granted {
-                Button(action: close) {
-                    Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.muted)
-                        .frame(width: 22, height: 22).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).padding(6).help("Close")
-            }
-        }
-        .foregroundStyle(Theme.text)
-        .preferredColorScheme(.dark)
-        .fixedSize()
     }
 
     private var title: String {
@@ -219,10 +263,48 @@ private struct HelperCard: View {
     }
 
     private var subtitle: String {
-        model.granted ? "Taking you back to Sweep…"
+        model.granted ? (model.restarting ? "Restarting Sweep to use it…" : "Taking you back to Sweep…")
             : model.dropped ? "Flip the switch next to Sweep. Sweep comes back by itself."
             : "Drop this icon on the Full Disk Access list, then switch it on."
     }
+}
+
+/// The way through System Settings from macOS 27.3 on, with its buttons named as they are there.
+private struct StepList: View {
+    var side: HelperModel.Side
+
+    var body: some View {
+        let folder = Bundle.main.bundleURL.deletingLastPathComponent().path
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 8) {
+                BouncingArrow(side: side)
+                Text("Turn on Full Disk Access").font(Theme.display(15, .semibold))
+            }
+            .padding(.trailing, 18)
+            step(1, plain("Click ") + name("Full Disk Access") + plain(" in the list, not Files & Folders."))
+            step(2, plain("Click ") + name("+") + plain(" and choose ") + name("Sweep")
+                 + plain(folder == "/Applications" ? " in Applications." : " in \(FS.pretty(folder))."))
+            step(3, plain("Click ") + name("Bypass System Protections") + plain(", confirm each point, then ")
+                 + name("Turn On Full Disk Access") + plain("."))
+            step(4, plain("If macOS asks, click ") + name("Quit Now") + plain(". Sweep opens again by itself."))
+            Text("macOS suggests single folders first. With those Sweep still can't see Mail, Safari, other apps' data or what's in the Trash.")
+                .font(Theme.ui(10.5)).foregroundStyle(Theme.muted).lineSpacing(1.5)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(width: 290, alignment: .leading)
+    }
+
+    private func step(_ n: Int, _ text: Text) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 9) {
+            Text("\(n)").font(Theme.number(11)).foregroundStyle(Theme.mint)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(Theme.mint.opacity(0.13)))
+            text.lineSpacing(1.5).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func plain(_ s: String) -> Text { Text(s).font(Theme.ui(12)).foregroundColor(Color(hex: 0xC9CDDB)) }
+    private func name(_ s: String) -> Text { Text(s).font(Theme.ui(12, .semibold)).foregroundColor(Theme.text) }
 }
 
 private struct BouncingArrow: View {

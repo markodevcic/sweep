@@ -16,6 +16,17 @@ struct UsageRow: Identifiable, Equatable {
     var size: Int64
 }
 
+/// What waits in the Trash. Its space comes back only once it is emptied.
+struct TrashState: Equatable {
+    var count = 0
+    /// Size of everything in it, only known with Full Disk Access.
+    var size: Int64?
+    /// What Sweep's cleanups moved there and is still there, which Sweep can delete by itself.
+    var ours: Int64 = 0
+    var oursCount = 0
+    var ourItems: [TrashedItem] = []
+}
+
 @Observable
 final class CleaningRun {
     enum Phase { case preparing, cleaning, done }
@@ -37,8 +48,10 @@ final class CleaningRun {
     var current: String = ""
     var origin: Origin = .app
     /// Where moved items ended up in the Trash, and how much of the clean that was.
-    var trashed: [URL] = []
+    var trashed: [TrashedItem] = []
     var trashedBytes: Int64 = 0
+    /// The same per item, by its place in `items`, for History.
+    var trashedByItem: [Int: [TrashedItem]] = [:]
     var freeing = false
     /// The moved items were deleted from the Trash afterwards.
     var freed = false
@@ -105,8 +118,9 @@ final class AppState {
     var onboarded = Prefs.onboarded
     var disk = Disk.info()
     var fullDiskAccess = Disk.hasFullDiskAccess
-    /// Set once the Full Disk Access helper has been opened in this session.
-    var fullDiskAccessAsked = false
+    /// Full Disk Access is on in System Settings, but this process started without it.
+    var fullDiskAccessNeedsRestart = false
+    var trash = TrashState()
 
     var usage: [UsageRow] = []
     var usageLoading = false
@@ -227,7 +241,7 @@ final class AppState {
 
     func menuOpened() {
         refreshDisk()
-        refreshTrashSize()
+        refreshTrash()
         refreshQuickEstimate()
     }
 
@@ -246,6 +260,15 @@ final class AppState {
         disk = Disk.info()
         fullDiskAccess = Disk.hasFullDiskAccess
     }
+
+    /// Finds out whether Full Disk Access only waits for a restart.
+    func checkFullDiskAccessRestart() {
+        guard !Disk.hasFullDiskAccess else { fullDiskAccessNeedsRestart = false; return }
+        Task { fullDiskAccessNeedsRestart = await Disk.freshProcessHasFullDiskAccess() }
+    }
+
+    /// Nothing is running that a restart would cut off.
+    var canRestart: Bool { !scanning && canStartClean && !updater.isInstalling }
 
     func loadUsage() {
         guard !usageLoading else { return }
@@ -497,14 +520,15 @@ final class AppState {
         guard run.waitingInTrash, !run.freeing else { return }
         if Demo.enabled { run.freed = true; run.freeAfter = run.freeBefore + run.cleaned; return }
         run.freeing = true
-        let urls = run.trashed
+        let items = run.trashed
         Task {
-            await Cleaner.deleteFromTrash(urls)
+            run.trashed = await Cleaner.deleteFromTrash(items)
             run.freeing = false
-            run.freed = true
+            run.freed = run.trashed.isEmpty
             refreshDisk()
-            refreshTrashSize()
+            refreshTrash()
             run.freeAfter = disk.free
+            guard run.freed else { trashDeleteFailed(run.trashed.count); return }
             if (run.origin == .schedule || run.origin == .quick) && !menuVisible {
                 Notifier.post("Freed \(Fmt.gb(run.trashedBytes))", "\(Fmt.gb(disk.free)) free now.")
             }
@@ -523,6 +547,7 @@ final class AppState {
                 run.cleaned += item.size
                 if !outcome.trashed.isEmpty {
                     run.trashed += outcome.trashed
+                    run.trashedByItem[i] = outcome.trashed
                     run.trashedBytes += item.size
                 }
             } else {
@@ -536,7 +561,6 @@ final class AppState {
         run.phase = .done
         run.finished = Date()
         refreshDisk()
-        refreshTrashSize()
         run.freeAfter = disk.free
         let cleanedIDs = Set(run.items.enumerated().filter {
             switch run.statuses[$0.offset] {
@@ -556,13 +580,15 @@ final class AppState {
             case .partial(let e): err = e
             default: break
             }
-            return HistoryEntry.Line(title: item.title, category: item.category, size: item.size, ok: ok, error: err)
+            return HistoryEntry.Line(title: item.title, category: item.category, size: item.size, ok: ok, error: err,
+                                     trashed: run.trashedByItem[i])
         }
         if !lines.isEmpty {
             history.insert(HistoryEntry(date: Date(), scope: run.scope, mode: run.mode, freeBefore: run.freeBefore,
                                         freeAfter: run.freeAfter, lines: lines), at: 0)
             if !Demo.enabled { HistoryStore.save(history) }
         }
+        refreshTrash()
         switch run.origin {
         case .app:
             if !NSApp.isActive { Notifier.post("Cleaned \(Fmt.gb(run.cleaned))", "\(Fmt.gb(run.freeAfter)) free now.") }
@@ -579,13 +605,60 @@ final class AppState {
         }
     }
 
+    /// Empties the whole Trash after a confirmation. Without Full Disk Access Sweep can't see
+    /// into it, so Finder opens it instead.
     func emptyTrash() {
-        Task {
-            _ = await Cleaner.emptyTrash()
-            refreshDisk()
-            refreshTrashSize()
-            cleaning?.freeAfter = disk.free
+        if Demo.enabled { trash = TrashState(); return }
+        guard Disk.hasFullDiskAccess else {
+            NSWorkspace.shared.open(URL(fileURLWithPath: FS.trash))
+            return
         }
+        guard confirmDelete("Empty the Trash?", "Everything in it is deleted for good, also what Sweep didn't put there.",
+                            button: "Empty Trash") else { return }
+        Task {
+            let outcome = await Cleaner.emptyTrash()
+            refreshDisk()
+            refreshTrash()
+            cleaning?.freeAfter = disk.free
+            if let error = outcome.error { showProblem("The Trash isn't empty yet", error + ".") }
+        }
+    }
+
+    /// Deletes what all past cleanups moved to the Trash, and nothing else in it.
+    func freeSweepTrash() {
+        if Demo.enabled { trash = TrashState(); return }
+        let t = trash
+        guard t.ours > 0, confirmDelete("Delete \(Fmt.gb(t.ours)) for good?",
+                                        "\(Fmt.items(t.oursCount)) from Sweep's cleanups. The rest of the Trash stays.",
+                                        button: "Delete") else { return }
+        Task {
+            let left = await Cleaner.deleteFromTrash(t.ourItems)
+            refreshDisk()
+            refreshTrash()
+            if !left.isEmpty { trashDeleteFailed(left.count) }
+        }
+    }
+
+    private func trashDeleteFailed(_ count: Int) {
+        showProblem("Some items are still in the Trash", "Sweep couldn't delete \(Fmt.items(count)). Empty the Trash in Finder to free the space.")
+    }
+
+    private func confirmDelete(_ title: String, _ text: String, button: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        alert.addButton(withTitle: button).hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    private func showProblem(_ title: String, _ text: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = text
+        NSApp.activate(ignoringOtherApps: true)
+        alert.runModal()
     }
 
     // MARK: Quick Clean estimate
@@ -608,14 +681,26 @@ final class AppState {
     var openHolders: Set<String> = []
     /// "Quit apps without asking" in Settings. Without it Quick Clean leaves what an open app holds.
     var quitApps = Prefs.quitAppsWithoutAsking
-    /// Size of ~/.Trash, only measured with Full Disk Access (reading it otherwise fails).
-    var trashSize: Int64?
 
-    func refreshTrashSize() {
-        guard Disk.hasFullDiskAccess else { trashSize = nil; return }
+    func refreshTrash() {
+        if Demo.enabled { trash = Demo.trash; return }
+        let lines = history.flatMap(\.lines)
+        let known = trash.size
         Task.detached(priority: .utility) {
-            let size = await FS.size(FS.home + "/.Trash", timeout: 30)
-            await MainActor.run { self.trashSize = size }
+            var t = TrashState(count: FS.trashCount(), size: Disk.hasFullDiskAccess ? known : nil)
+            for l in lines {
+                let left = (l.trashed ?? []).filter(\.isThere)
+                guard !left.isEmpty else { continue }
+                t.ours += l.size
+                t.oursCount += 1
+                t.ourItems += left
+            }
+            let counted = t
+            await MainActor.run { self.trash = counted }
+            guard Disk.hasFullDiskAccess else { return }
+            let size = counted.count == 0 ? 0 : await FS.size(FS.trash, timeout: 60)
+            // Nothing measured with items in it means du didn't finish.
+            await MainActor.run { self.trash.size = size == 0 && counted.count > 0 ? nil : size }
         }
     }
 

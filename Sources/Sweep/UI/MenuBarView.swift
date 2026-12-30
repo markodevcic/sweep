@@ -248,16 +248,31 @@ private struct MenuFacts: View {
         let last = state.history.first
         VStack(spacing: 0) {
             fact("Last cleanup", last.map { "\(Fmt.ago($0.date)) · \(Fmt.gb($0.cleaned))" } ?? "Never")
-            fact("Trash", state.trashSize.map(Fmt.gb) ?? (state.fullDiskAccess ? "…" : "—"))
+            trash
             TimelineView(.periodic(from: .now, by: 60)) { _ in nextClean }
         }
     }
 
-    private func fact(_ label: String, _ value: String) -> some View {
+    /// Its size, or without Full Disk Access how many items it holds, and the way to empty it.
+    private var trash: some View {
+        let t = state.trash
+        return fact("Trash", t.count == 0 ? "Empty" : t.size.map(Fmt.gb) ?? Fmt.items(t.count)) {
+            if t.count > 0 {
+                Button { state.emptyTrash() } label: {
+                    Text(state.fullDiskAccess ? "Empty…" : "Open").font(Theme.ui(11)).underline().foregroundStyle(Color(hex: 0xA3A8BC))
+                }
+                .buttonStyle(.plain)
+                .help(state.fullDiskAccess ? "Delete everything in the Trash for good" : "Open the Trash in Finder to empty it")
+            }
+        }
+    }
+
+    private func fact(_ label: String, _ value: String, @ViewBuilder action: () -> some View = { EmptyView() }) -> some View {
         HStack {
             Text(label).foregroundStyle(Color(hex: 0xA3A8BC))
             Spacer()
             Text(value).fontWeight(.semibold)
+            action()
         }
         .font(Theme.ui(12))
         .padding(.horizontal, 4).padding(.vertical, 8)

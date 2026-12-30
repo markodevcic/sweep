@@ -125,7 +125,8 @@ enum FS {
     /// Folders macOS guards with a consent prompt. Without Full Disk Access, touching them
     /// blocks until the user answers, so Sweep leaves them alone.
     static let protectedRoots: [String] = ["Desktop", "Documents", "Downloads", "Pictures", "Movies", "Music",
-                                           "Library/Mobile Documents", "Library/Containers", "Library/Group Containers"]
+                                           "Library/Mobile Documents", "Library/Containers", "Library/Group Containers",
+                                           "Library/Photos"]
         .map { home + "/" + $0 }
 
     static func isProtected(_ p: String) -> Bool {
@@ -136,6 +137,26 @@ enum FS {
     static func children(_ p: String) -> [String] {
         guard !isProtected(p) else { return [] }
         return ((try? fm.contentsOfDirectory(atPath: p)) ?? []).map { (p as NSString).appendingPathComponent($0) }
+    }
+
+    /// The file number (inode), which stays the same when an item moves within its volume.
+    static func fileNumber(_ p: String) -> UInt64? {
+        var st = stat()
+        return lstat(p, &st) == 0 ? st.st_ino : nil
+    }
+
+    static let trash = home + "/.Trash"
+
+    /// How many items the Trash holds. Listing it needs Full Disk Access; without it, the
+    /// folder's link count tells: on APFS that is its entries plus two.
+    static func trashCount() -> Int {
+        let hidden = [".DS_Store", ".localized"]
+        if Disk.hasFullDiskAccess {
+            return children(trash).filter { !hidden.contains(($0 as NSString).lastPathComponent) }.count
+        }
+        var st = stat()
+        guard lstat(trash, &st) == 0 else { return 0 }
+        return max(0, Int(st.st_nlink) - 2 - hidden.filter { exists(trash + "/" + $0) }.count)
     }
 
     static func modified(_ p: String) -> Date? {
@@ -254,21 +275,57 @@ enum Disk {
         return false
     }
 
-    /// Quits and opens Sweep again. macOS applies a new Full Disk Access grant only to a fresh process.
+    /// Whether Sweep would have Full Disk Access after a restart. macOS applies a new grant only
+    /// to a fresh process, so this asks one: a short-lived copy of Sweep (`--fda-check`) that
+    /// macOS judges on its own instead of as part of this process.
+    static func freshProcessHasFullDiskAccess() async -> Bool {
+        await Task.detached(priority: .utility) {
+            typealias SetDisclaim = @convention(c) (UnsafeMutablePointer<posix_spawnattr_t?>, Int32) -> Int32
+            let rtldDefault = UnsafeMutableRawPointer(bitPattern: -2)
+            guard let exe = Bundle.main.executablePath,
+                  let symbol = dlsym(rtldDefault, "responsibility_spawnattrs_setdisclaim") else { return false }
+            var attr: posix_spawnattr_t?
+            posix_spawnattr_init(&attr)
+            defer { posix_spawnattr_destroy(&attr) }
+            guard unsafeBitCast(symbol, to: SetDisclaim.self)(&attr, 1) == 0 else { return false }
+            let args: [UnsafeMutablePointer<CChar>?] = [strdup(exe), strdup("--fda-check"), nil]
+            defer { args.forEach { free($0) } }
+            var pid: pid_t = 0
+            guard posix_spawn(&pid, exe, nil, &attr, args, environ) == 0 else { return false }
+            var status: Int32 = 0
+            while waitpid(pid, &status, 0) == -1 { if errno != EINTR { return false } }
+            return status == 0
+        }.value
+    }
+
+    /// Quits and opens the app again once this process has exited.
     @MainActor
-    /// Quits and opens the app again once this process has exited (at most 30 s later).
     static func relaunch() {
+        reopenAfterExit()
+        QuitGate.allowed = true
+        NSApp.terminate(nil)
+    }
+
+    /// Opens the app again once this process has exited (at most 30 s later).
+    static func reopenAfterExit() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "i=0; while /bin/kill -0 \"$1\" 2>/dev/null && [ $i -lt 150 ]; do /bin/sleep 0.2; i=$((i+1)); done; /usr/bin/open \"$0\"",
                        Bundle.main.bundlePath, String(getpid())]
         try? p.run()
-        QuitGate.allowed = true
-        NSApp.terminate(nil)
     }
 
+    /// From macOS 27.3 no link opens the Full Disk Access page itself, and its list takes no
+    /// dragged apps: people open the page and add the app with +.
+    static var fullDiskAccessByHand: Bool {
+        if #available(macOS 27.3, *) { return true }
+        return false
+    }
+
+    /// Opens the Full Disk Access page, or from macOS 27.3 Privacy & Security, scrolled to its row.
     static func openFullDiskAccessSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+        let pane = fullDiskAccessByHand ? "com.apple.settings.PrivacySecurity.extension" : "com.apple.preference.security"
+        if let url = URL(string: "x-apple.systempreferences:\(pane)?Privacy_AllFiles") {
             NSWorkspace.shared.open(url)
         }
     }

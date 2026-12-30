@@ -16,6 +16,7 @@ struct OverviewView: View {
                         usageCard
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    if state.disk.usedFraction > 0.9 { TrashNotice().rise(0.15) }
                     QuickCleanCard().rise(0.2)
                 }
                 .padding(.horizontal, 24)
@@ -24,6 +25,7 @@ struct OverviewView: View {
         }
         .onAppear {
             state.refreshDisk()
+            state.refreshTrash()
             if state.usage.isEmpty { state.loadUsage() }
             state.refreshQuickEstimate()
         }

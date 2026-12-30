@@ -14,6 +14,8 @@ enum Demo {
 
     private static let gb: Double = 1_000_000_000
 
+    static let trash = TrashState(count: 14, size: Int64(45.3 * gb), ours: Int64(26.2 * gb), oursCount: 9)
+
     static var history: [HistoryEntry] {
         let day = Date()
         func line(_ t: String, _ c: CategoryID, _ g: Double) -> HistoryEntry.Line {

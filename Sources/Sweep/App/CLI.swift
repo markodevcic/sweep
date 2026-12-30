@@ -6,6 +6,8 @@ enum CLI {
         if let i = CommandLine.arguments.firstIndex(of: "--fda-probe"), i + 1 < CommandLine.arguments.count {
             fdaProbe(to: CommandLine.arguments[i + 1])
         }
+        // Says through the exit code whether a fresh Sweep has Full Disk Access.
+        if CommandLine.arguments.contains("--fda-check") { exit(Disk.hasFullDiskAccess ? 0 : 1) }
         guard CommandLine.arguments.contains("--scan-report") else { return }
         Task { @MainActor in
             let start = Date()

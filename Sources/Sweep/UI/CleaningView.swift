@@ -165,23 +165,27 @@ private struct DoneView: View {
                     Text("Nothing to clean").font(Theme.number(40)).tracking(-1)
                     Text("Your Quick Clean presets found nothing safe to remove.").font(Theme.ui(13)).foregroundStyle(Color(hex: 0xA3A8BC))
                 } else {
-                    Text("\(Fmt.gb(run.cleaned)) \(run.mode == .trash ? "moved to Trash" : "freed")").font(Theme.number(44)).tracking(-1.2)
+                    Text("\(Fmt.gb(run.cleaned)) \(run.waitingInTrash ? "moved to Trash" : "freed")").font(Theme.number(44)).tracking(-1.2)
                         .lineLimit(1).fixedSize()
                     Text("Now free: \(Fmt.gb(run.freeAfter)), was \(Fmt.gb(run.freeBefore)) · took \(Fmt.duration((run.finished ?? Date()).timeIntervalSince(run.started)))"
                          + (run.failedCount > 0 ? " · \(run.failedCount) skipped" : ""))
                         .font(Theme.ui(13)).foregroundStyle(Color(hex: 0xA3A8BC))
-                    if run.mode == .trash {
-                        Text("Space is released when the Trash is emptied.").font(Theme.ui(12)).foregroundStyle(Theme.amber)
+                    if run.waitingInTrash {
+                        Text("The space comes back once these items leave the Trash.").font(Theme.ui(12)).foregroundStyle(Theme.amber)
                     }
                 }
             }
             .rise(0.2)
             HStack(spacing: 10) {
                 GhostButton(title: "View log", height: 40, fontSize: 13, padding: 16, radius: 10) { state.screen = .history }
-                if run.mode == .trash && run.cleaned > 0 {
-                    GhostButton(title: "Empty Trash", height: 40, fontSize: 13, padding: 16, radius: 10) { state.emptyTrash() }
+                if run.waitingInTrash {
+                    GhostButton(title: "Back to overview", height: 40, fontSize: 13, padding: 16, radius: 10) { state.screen = .overview }
+                    GradientButton(title: run.freeing ? "Freeing…" : "Free \(Fmt.gb(run.trashedBytes))", symbol: "trash", padding: 20) { state.freeTrashed(run) }
+                        .disabled(run.freeing)
+                        .help("Deletes only these items from the Trash, for good")
+                } else {
+                    GradientButton(title: "Back to overview", padding: 20) { state.screen = .overview }
                 }
-                GradientButton(title: "Back to overview", padding: 20) { state.screen = .overview }
             }
             .rise(0.35)
         }

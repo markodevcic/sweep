@@ -39,6 +39,7 @@ struct SettingsView: View {
         }
         .onAppear {
             state.refreshDisk()
+            state.checkFullDiskAccessRestart()
             loadFolderInfo()
         }
         // These change what a scan finds, so Quick Clean measures its presets again.
@@ -117,24 +118,27 @@ struct SettingsView: View {
 
     private var fullDiskAccess: some View {
         let on = state.fullDiskAccess
+        let restart = state.fullDiskAccessNeedsRestart
         return HStack(spacing: 12) {
             IconBox(symbol: on ? "checkmark.shield" : "exclamationmark.shield", color: on ? Theme.mint : Theme.amber)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Full Disk Access").font(Theme.ui(13, .semibold))
                 Text(on ? "On. Sweep can see Library, Containers and Xcode data."
-                        : "Off. Mail, Safari, app containers and protected folders are skipped.")
+                        : restart ? "On in System Settings. Sweep can use it after a restart."
+                        : "Off. Mail, Safari, app containers, the Trash and protected folders are skipped.")
                     .font(Theme.ui(11)).foregroundStyle(Theme.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             if on {
                 Text("Active").font(Theme.ui(11, .semibold)).foregroundStyle(Theme.riskColor(.safe))
                     .padding(.horizontal, 9).padding(.vertical, 3)
                     .background(Capsule().fill(Theme.mint.opacity(0.13)))
+            } else if restart {
+                GhostButton(title: "Restart Sweep", height: 28, padding: 10, radius: 7) { Disk.relaunch() }
+                    .disabled(!state.canRestart).opacity(state.canRestart ? 1 : 0.5)
+                    .help("macOS applies Full Disk Access after Sweep restarts")
             } else {
-                if state.fullDiskAccessAsked {
-                    GhostButton(title: "Restart Sweep", height: 28, padding: 10, radius: 7) { Disk.relaunch() }
-                        .help("macOS applies Full Disk Access after Sweep restarts")
-                }
                 GhostButton(title: "Grant access", height: 28, padding: 10, radius: 7) { FullDiskAccessHelper.shared.start(state) }
             }
         }
@@ -287,7 +291,7 @@ private struct SettingsCard<Content: View>: View {
     }
 }
 
-private struct IconBox: View {
+struct IconBox: View {
     var symbol: String
     var color: Color
     var body: some View {

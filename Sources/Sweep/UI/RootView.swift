@@ -41,6 +41,11 @@ struct RootView: View {
         .animation(.easeOut(duration: 0.2), value: showUpdate)
         .ignoresSafeArea()
         .onAppear { state.openWindowAction = openWindow }
+        // Coming back from Finder or System Settings, where the Trash or Full Disk Access may have changed.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            state.refreshDisk()
+            state.refreshTrash()
+        }
     }
 
     private var showUpdate: Bool { state.updater.showSheet && state.updater.release != nil }
